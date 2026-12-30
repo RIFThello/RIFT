@@ -1404,6 +1404,9 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 24px;
+  /* .hud disables pointer events for the battlefield underneath; full-screen
+     overlays inside it must re-enable interaction (and touch scrolling). */
+  pointer-events: auto;
   background: rgba(4, 7, 16, 0.66);
   backdrop-filter: blur(9px) saturate(1.05);
   animation: fadeIn 0.2s ease both;
@@ -1886,7 +1889,14 @@ input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius
 .room-panel .form-error { min-height: 18px; margin: 0 0 6px; }
 .room-panel .queue-foot { margin-bottom: 0; }
 .room-wait-overlay { z-index: 58; background: radial-gradient(circle at center, rgba(6, 9, 20, 0.52), rgba(4, 7, 16, 0.84)); }
-.room-wait-card { width: min(540px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; }
+.room-wait-card {
+  width: min(540px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
 .room-wait-card h2 { font-size: 30px; margin: 8px 0 6px; }
 .room-wait-card > p { margin-bottom: 14px; }
 .room-wait-code-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 14px 12px 12px; margin: 0 0 12px; border: 1px solid rgba(108, 229, 211, 0.24); border-radius: 16px; background: rgba(108, 229, 211, 0.06); }
@@ -1898,7 +1908,20 @@ input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius
 .room-wait-card .queue-players { margin-bottom: 8px; }
 .room-wait-count { margin-bottom: 6px; color: var(--paper-soft); }
 .room-wait-hint { margin-bottom: 12px; }
-.room-wait-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
+.room-wait-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  /* On short landscape screens the room card scrolls. Keep the host's
+     primary action reachable without having to find the bottom first. */
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 10px 0 6px;
+  background: rgba(9, 13, 26, 0.96);
+}
 .room-wait-card .form-error { margin: 6px 0 0; }
 .room-wait-card .btn[hidden] { display: none; }
 
@@ -2526,4 +2549,32 @@ body.touch-playing .hud-bottom { display: none; }
   .result-head { margin-bottom: 8px; }
   .result-head h2 { font-size: 28px; }
   .result-actions { margin-top: 9px; }
+}
+
+/* Short landscape touch screens (typical phone in game orientation). Keep the
+   host's room code, invite actions and "开始对战" button visible at once. */
+@media (max-height: 520px) and (pointer: coarse) {
+  .room-wait-overlay { padding: 6px 12px; }
+  .room-wait-card { padding: 11px 18px 8px; max-height: calc(100dvh - 12px); }
+  .room-wait-card h2 { display: none; }
+  .room-wait-card > p:first-of-type,
+  .room-wait-map { display: none; }
+  .room-wait-code-wrap {
+    flex-direction: row;
+    justify-content: center;
+    align-items: baseline;
+    gap: 12px;
+    padding: 7px 10px;
+    margin-bottom: 7px;
+  }
+  .room-wait-label { letter-spacing: 0.12em; }
+  .room-wait-code { font-size: 36px; }
+  .room-wait-actions { margin-bottom: 6px; gap: 6px; }
+  .room-wait-invite { margin-bottom: 6px; font-size: 9.5px; line-height: 1.4; }
+  .room-wait-card .queue-players { margin-bottom: 4px; }
+  .room-wait-count { margin-bottom: 3px; }
+  .room-wait-hint { margin-bottom: 5px; }
+  .room-wait-footer { padding: 7px 0 5px; margin-bottom: 0; gap: 8px; }
+  .room-wait-footer .btn { height: 42px; }
+  .room-wait-card .form-error { min-height: 0; margin: 2px 0 0; }
 }

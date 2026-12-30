@@ -10,7 +10,7 @@
 
 param(
   [string]$NodeExe = '',
-  [string]$Version = '1.16.0',
+  [string]$Version = '1.16.1',
   [string]$OutputDir = 'dist',
   [string]$PortableName = 'RIFT-portable'
 )

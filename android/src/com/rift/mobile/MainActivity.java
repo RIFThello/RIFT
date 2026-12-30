@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
     settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-    settings.setUserAgentString(settings.getUserAgentString() + " RIFT-Mobile/1.16.0");
+    settings.setUserAgentString(settings.getUserAgentString() + " RIFT-Mobile/1.16.1");
     webView.setBackgroundColor(COLOR_BG);
     webView.setVerticalScrollBarEnabled(false);
     webView.setHorizontalScrollBarEnabled(false);

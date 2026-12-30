@@ -8,10 +8,10 @@ RIFT 是一个用 Three.js + Node.js WebSocket 构建的多人第一人称竞技
 
 **GitHub 仓库：[RIFThello/RIFT](https://github.com/RIFThello/RIFT) · 下载：[Releases](https://github.com/RIFThello/RIFT/releases)** — 源码与 Android APK、Windows 安装版/便携版、1.15.0 便携版、品牌素材包均以单文件提供（不需要分卷）。
 
-当前分发版本为 **v1.16.0**，包含 **Android 完整版 APK（内置服务端 + 客户端）/ 触屏操作 / 双向端手互通 / 5V5 团队竞技 / 大乱斗 / 单挑 1V1 / 好友单挑 / 六张随机地图 / 改枪 / Q/E 摆头 / LR-8 栓动狙击**：
+当前分发版本为 **v1.16.1**，包含 **Android 完整版 APK（内置服务端 + 客户端）/ 触屏操作 / 双向端手互通 / 5V5 团队竞技 / 大乱斗 / 单挑 1V1 / 好友单挑 / 六张随机地图 / 改枪 / Q/E 摆头 / LR-8 栓动狙击**：
 
 - **房间号联机（5V5 团队竞技、大乱斗、单挑 1V1）**：点击模式后创建房间，获得 **5 位房间号**与邀请链接；同一 Wi-Fi 下，朋友在自己的 RIFT 里直接输入 5 位房间号即可自动发现房主并进入同一局；也可以打开同一个游戏地址输入房间号，或粘贴邀请链接。房主点击「开始对战」；5V5 补至 10 人、大乱斗补至 6 人（AI 补齐），1V1 只允许 2 名真人且不补 AI。
-- **Android 手机完整版 APK（自开服 + 双向端手互通）**：`RIFT-Mobile-1.16.0.apk` 把与电脑版相同的 Node.js 服务端、游戏逻辑、账号系统和网页客户端直接嵌入 APK（内置 Node.js 18.20.4 `libnode.so` 运行时）。打开应用会自动在手机本机启动完整 RIFT 服务器并进入本机大厅——手机本身就能玩全部模式、创建房间、与 AI 补齐对战、改枪、登录账号和加好友，玩法与电脑版没有差异，只是操作层改为触屏。手机做房主时，同一 Wi-Fi 的电脑或其他手机输入 5 位房间号 / 粘贴邀请链接即可加入；手机也可通过「手动连接其他服务器」填写电脑或另一部手机的地址 / 房间号加入，实现**双向端手互通**。触屏沿用 1.15 的完整控制层：左侧浮动摇杆、右侧滑动瞄准、开火 / 开镜 / 跳跃 / 蹲滑 / 换弹 / 切枪 / 左右摆头 / 菜单，支持多指同时移动与瞄准；手机浏览器打开电脑端地址也会自动切换触屏界面。
+- **Android 手机完整版 APK（自开服 + 双向端手互通）**：`RIFT-Mobile-1.16.1.apk` 把与电脑版相同的 Node.js 服务端、游戏逻辑、账号系统和网页客户端直接嵌入 APK（内置 Node.js 18.20.4 `libnode.so` 运行时）。打开应用会自动在手机本机启动完整 RIFT 服务器并进入本机大厅——手机本身就能玩全部模式、创建房间、与 AI 补齐对战、改枪、登录账号和加好友，玩法与电脑版没有差异，只是操作层改为触屏。手机做房主时，同一 Wi-Fi 的电脑或其他手机输入 5 位房间号 / 粘贴邀请链接即可加入；手机也可通过「手动连接其他服务器」填写电脑或另一部手机的地址 / 房间号加入，实现**双向端手互通**。触屏沿用 1.15 的完整控制层：左侧浮动摇杆、右侧滑动瞄准、开火 / 开镜 / 跳跃 / 蹲滑 / 换弹 / 切枪 / 左右摆头 / 菜单，支持多指同时移动与瞄准；手机浏览器打开电脑端地址也会自动切换触屏界面。
 - **六张随机地图（开局随机）**：裂境竞技场、十字火线、四象堡垒、熔炉工厂、镜廊迷城、穹顶花园。每局开始时由服务端随机抽图，重新开局会换图且不连续重复；地图 ID/名称随房间、开局、名单与快照同步，所有玩家的碰撞、出生点、AI 寻路、客户端预测与渲染保持一致。HUD 左上角显示当前地图名。
 - **改枪系统（Gunsmith）**：大厅顶部「改枪」可为 VK-7 / C-9 / LR-8 / KV-12 分别选择枪口、瞄具、握把、弹匣。每件配件都有加成与代价（后坐力、散布、开镜速度/视野、移动、弹匣与换弹等），不改变 LR-8 的基础 100 伤害；只在局外生效，游客存本机浏览器，登录后保存到账号并在登录/续期时恢复。
 - **Q/E 摆头**：按住 `Q` / `E` 向左 / 右探头，镜头、命中盒、射击起点、远程角色姿态与延迟补偿历史样本同步偏移；`Q` 不再用于切枪（切枪保留 `1`–`4` 与鼠标滚轮）。下蹲或滑铲时不会保持探头。
@@ -52,35 +52,35 @@ RIFT 是一个用 Three.js + Node.js WebSocket 构建的多人第一人称竞技
 
 ### Windows 分发版（便携文件夹 + 安装包 + 启动器）
 
-`dist/` 中提供四种可直接分发的产物（当前版本 **1.16.0**，Windows 构建 `7dd25be6615f`）：
+`dist/` 中提供四种可直接分发的产物（当前版本 **1.16.1**，Windows 构建 `9509db499e5b`）：
 
 | 产物 | 用途 |
 | --- | --- |
-| [`dist/RIFT-portable-1.16.0/`](dist/RIFT-portable-1.16.0/) | 免安装便携文件夹：`RIFT.exe`（RIFT 启动器）+ `app/` + `runtime/`（Node.js）+ `webview2/` + `version.json` + `README.txt`，双击 `RIFT.exe` 即玩 |
-| [`dist/RIFT-Setup-1.16.0.exe`](dist/RIFT-Setup-1.16.0.exe) | 安装 / 升级程序：安装到当前用户目录，创建桌面和开始菜单的「RIFT 启动器」快捷方式、卸载项；运行新版安装包即可覆盖升级并保留数据 |
-| [`dist/RIFT-1.16.0-portable.zip`](dist/RIFT-1.16.0-portable.zip) | 便携文件夹的压缩包，便于复制 / 分发 |
-| [`dist/RIFT-Mobile-1.16.0.apk`](dist/RIFT-Mobile-1.16.0.apk) | Android 手机完整版（Android 7.0+，约 53.08 MB，v2/v3 本地签名，含 arm64-v8a / armeabi-v7a / x86_64）：内置完整服务端与客户端，可自开服、建房、联机、触屏操作，与电脑端双向互通 |
+| [`dist/RIFT-portable-1.16.1/`](dist/RIFT-portable-1.16.1/) | 免安装便携文件夹：`RIFT.exe`（RIFT 启动器）+ `app/` + `runtime/`（Node.js）+ `webview2/` + `version.json` + `README.txt`，双击 `RIFT.exe` 即玩 |
+| [`dist/RIFT-Setup-1.16.1.exe`](dist/RIFT-Setup-1.16.1.exe) | 安装 / 升级程序：安装到当前用户目录，创建桌面和开始菜单的「RIFT 启动器」快捷方式、卸载项；运行新版安装包即可覆盖升级并保留数据 |
+| [`dist/RIFT-1.16.1-portable.zip`](dist/RIFT-1.16.1-portable.zip) | 便携文件夹的压缩包，便于复制 / 分发 |
+| [`dist/RIFT-Mobile-1.16.1.apk`](dist/RIFT-Mobile-1.16.1.apk) | Android 手机完整版（Android 7.0+，约 53.08 MB，v2/v3 本地签名，含 arm64-v8a / armeabi-v7a / x86_64）：内置完整服务端与客户端，可自开服、建房、联机、触屏操作，与电脑端双向互通 |
 
 `RIFT.exe` 就是 **RIFT 启动器**：双击后自动启动内置 Node 服务器（默认等价于 `--lan`，监听 `0.0.0.0`），并直接在程序自己的原生窗口里显示游戏（内嵌 Microsoft Edge WebView2，默认最大化，无浏览器标签页 / 地址栏，不会另开 Chrome/Edge 窗口）。关闭游戏窗口即停止服务器并退出。
 
 **安装 / 更新：**
-- 双击 `RIFT-Setup-1.16.0.exe`：安装到 `%LOCALAPPDATA%\Programs\RIFT`（默认按当前用户安装，不需要管理员），创建桌面快捷方式「RIFT 启动器」、开始菜单「RIFT 裂境」和卸载项。
-- **更新**：直接运行新版安装包（如 `RIFT-Setup-1.16.0.exe`）。检测到旧版本时会覆盖程序文件并保留账号、好友、手机号数据与登录状态，无需先卸载。
-- 静默安装 / 更新：`RIFT-Setup-1.16.0.exe /S [/D=安装目录] [/LAUNCH] [/NODESKTOP]`；退出码 0 成功、1 失败，日志在 `%LOCALAPPDATA%\RIFT\logs\setup.log`。
+- 双击 `RIFT-Setup-1.16.1.exe`：安装到 `%LOCALAPPDATA%\Programs\RIFT`（默认按当前用户安装，不需要管理员），创建桌面快捷方式「RIFT 启动器」、开始菜单「RIFT 裂境」和卸载项。
+- **更新**：直接运行新版安装包（如 `RIFT-Setup-1.16.1.exe`）。检测到旧版本时会覆盖程序文件并保留账号、好友、手机号数据与登录状态，无需先卸载。
+- 静默安装 / 更新：`RIFT-Setup-1.16.1.exe /S [/D=安装目录] [/LAUNCH] [/NODESKTOP]`；退出码 0 成功、1 失败，日志在 `%LOCALAPPDATA%\RIFT\logs\setup.log`。
 - 卸载：设置 → 应用 → RIFT / 裂境，或运行安装目录中的 `RIFT-Uninstall.exe`；默认保留账号数据，`/S /PURGE` 可一并清除。
 
-**便携运行：** 直接双击 `dist/RIFT-portable-1.16.0/RIFT.exe`；整个文件夹（`RIFT.exe`、`app/`、`runtime/`、`webview2/`）必须放在一起。账号、好友和手机号绑定保存在 `%LOCALAPPDATA%\RIFT\data\accounts.json`，不会随文件夹移动而丢失；日志在 `%LOCALAPPDATA%\RIFT\logs\server.log`。
+**便携运行：** 直接双击 `dist/RIFT-portable-1.16.1/RIFT.exe`；整个文件夹（`RIFT.exe`、`app/`、`runtime/`、`webview2/`）必须放在一起。账号、好友和手机号绑定保存在 `%LOCALAPPDATA%\RIFT\data\accounts.json`，不会随文件夹移动而丢失；日志在 `%LOCALAPPDATA%\RIFT\logs\server.log`。
 
 命令行参数（PowerShell / 命令提示符）：
 
 ```powershell
-.\dist\RIFT-portable-1.16.0\RIFT.exe                       # 默认：局域网开启，独立窗口直接进游戏
-.\dist\RIFT-portable-1.16.0\RIFT.exe --local               # 仅限本机游玩（--no-lan 同义）
-.\dist\RIFT-portable-1.16.0\RIFT.exe --port 3000           # 指定首选端口；被占用时自动尝试后续端口
-.\dist\RIFT-portable-1.16.0\RIFT.exe --data-dir D:\RIFT\data  # 指定账号数据目录
-.\dist\RIFT-portable-1.16.0\RIFT.exe --no-open             # 只启动服务并显示地址信息，不打开游戏画面
-.\dist\RIFT-portable-1.16.0\RIFT.exe --windowed            # 游戏窗口不最大化（默认最大化）
-.\dist\RIFT-portable-1.16.0\RIFT.exe --browser             # 备用：改用默认浏览器标签页打开
+.\dist\RIFT-portable-1.16.1\RIFT.exe                       # 默认：局域网开启，独立窗口直接进游戏
+.\dist\RIFT-portable-1.16.1\RIFT.exe --local               # 仅限本机游玩（--no-lan 同义）
+.\dist\RIFT-portable-1.16.1\RIFT.exe --port 3000           # 指定首选端口；被占用时自动尝试后续端口
+.\dist\RIFT-portable-1.16.1\RIFT.exe --data-dir D:\RIFT\data  # 指定账号数据目录
+.\dist\RIFT-portable-1.16.1\RIFT.exe --no-open             # 只启动服务并显示地址信息，不打开游戏画面
+.\dist\RIFT-portable-1.16.1\RIFT.exe --windowed            # 游戏窗口不最大化（默认最大化）
+.\dist\RIFT-portable-1.16.1\RIFT.exe --browser             # 备用：改用默认浏览器标签页打开
 ```
 
 - 局域网联机：双击即默认监听 `0.0.0.0`；首次启动若 Windows 防火墙询问，请允许 Node.js 访问网络，然后把 `http://<本机IP>:<端口>/` 发给同一局域网的朋友（用 `--no-open` 启动时窗口会显示该地址）。`--local` 可关闭局域网监听，只监听 `127.0.0.1`。
@@ -88,7 +88,7 @@ RIFT 是一个用 Three.js + Node.js WebSocket 构建的多人第一人称竞技
 - 游戏窗口使用专用 WebView2 配置目录 `%LOCALAPPDATA%\RIFT\webview2-profile\`（不影响你平时使用的 Chrome / Edge）；登录令牌保存在该目录，账号数据保存在 `%LOCALAPPDATA%\RIFT\data\accounts.json`。
 - EXE 是 x64 Windows 版本，尚未做数字签名；如从其他电脑下载后 SmartScreen 提示，选择「更多信息 → 仍要运行」。
 - 该分发版提供**本机/局域网**服务器；要公开到互联网仍需公网服务器、域名/隧道和 HTTPS（见下方 Docker / Oracle 指南）。
-- 重新构建：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-bundle.ps1 -Version 1.16.0 -PortableName 'RIFT-portable-1.16.0'`（源码：`scripts/RiftAppLauncher.cs` 启动器、`scripts/RiftInstaller.cs` 安装/升级器、`scripts/RiftUninstaller.cs` 卸载器；WebView2 SDK 在 `scripts\webview2\`）。生成 `dist\RIFT-portable-1.16.0\`、`dist\RIFT-<version>-portable.zip`、`dist\RIFT-Setup-<version>.exe` 与 `dist\RIFT-readme.txt`。详细说明见 [`dist/RIFT-readme.txt`](dist/RIFT-readme.txt)。
+- 重新构建：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-bundle.ps1 -Version 1.16.1 -PortableName 'RIFT-portable-1.16.1'`（源码：`scripts/RiftAppLauncher.cs` 启动器、`scripts/RiftInstaller.cs` 安装/升级器、`scripts/RiftUninstaller.cs` 卸载器；WebView2 SDK 在 `scripts\webview2\`）。生成 `dist\RIFT-portable-1.16.1\`、`dist\RIFT-<version>-portable.zip`、`dist\RIFT-Setup-<version>.exe` 与 `dist\RIFT-readme.txt`。详细说明见 [`dist/RIFT-readme.txt`](dist/RIFT-readme.txt)。
 - 软件图标为 `scripts/rift.ico`（由 `public/assets/favicon.svg` 渲染，`scripts/make-icon.py` 生成 16/24/32/48/64/128/256 多尺寸），构建时通过 `/win32icon` 嵌入 `RIFT.exe`、`RIFT-Setup-<version>.exe` 与 `RIFT-Uninstall.exe`；快捷方式与窗口使用同一图标。
 - 旧版单文件 EXE（整个运行环境内嵌在 EXE 中，已不再作为主分发方式）保留在 `dist/legacy-singlefile/RIFT-singlefile.exe`，源码为 `scripts/RiftLauncher.cs`、构建脚本为 `scripts/build-exe.ps1`。
 
@@ -96,7 +96,7 @@ RIFT 是一个用 Three.js + Node.js WebSocket 构建的多人第一人称竞技
 
 **定位**：从 1.16.0 起，APK 不再只是连接电脑的瘦客户端，而是把完整的 RIFT 打进了手机：与 Windows 版相同的 Node.js 服务端（`server/`）、共享玩法代码（`shared/`）、网页客户端（`public/`）、Three.js（`vendor/`）、`ws` 依赖，以及 Node.js 18.20.4 的 Android 原生运行时（`libnode.so` + JNI 启动桥）一并打包。应用启动时由内嵌 Node 在本机启动同一个 `server/index.js`，原生 WebView 打开手机本机大厅；为手机改变的只有触屏操作层和原生启动外壳。地图、武器、改枪、账号、好友、房间号、AI 补齐、对战规则、权限与同步全部与电脑版共用同一套代码，**没有手机简化版**。
 
-**安装**：把 [`RIFT-Mobile-1.16.0.apk`](dist/RIFT-Mobile-1.16.0.apk) 传到 Android 手机（Android 7.0 及以上，`minSdk 24`，`targetSdk 34`），允许“安装未知来源应用”后安装。APK 约 **53.08 MB**，包名 `com.rift.mobile`，`versionCode 11600`，用本地自签名证书（APK Signature Scheme v2/v3）签名，不是应用商店签名。包含 `arm64-v8a`（绝大多数现代手机）、`armeabi-v7a`（较老的 32 位手机）和 `x86_64`（模拟器）三套原生库。首次启动会把内置的 37 个游戏/服务端文件（约 1.38 MB）解压到应用私有目录，然后启动本机服务器并自动进入本机大厅；升级 APK 时游戏资源按版本号刷新，账号数据保留。
+**安装**：把 [`RIFT-Mobile-1.16.1.apk`](dist/RIFT-Mobile-1.16.1.apk) 传到 Android 手机（Android 7.0 及以上，`minSdk 24`，`targetSdk 34`），允许“安装未知来源应用”后安装。APK 约 **53.08 MB**，包名 `com.rift.mobile`，`versionCode 11601`，用本地自签名证书（APK Signature Scheme v2/v3）签名，不是应用商店签名。包含 `arm64-v8a`（绝大多数现代手机）、`armeabi-v7a`（较老的 32 位手机）和 `x86_64`（模拟器）三套原生库。首次启动会把内置的 37 个游戏/服务端文件（约 1.38 MB）解压到应用私有目录，然后启动本机服务器并自动进入本机大厅；升级 APK 时游戏资源按版本号刷新，账号数据保留。
 
 **手机自开服（默认流程，无需电脑）：**
 
@@ -137,12 +137,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-android.ps1
 
 **验证状态**：
 
-- **构建与包检查**：`scripts/build-android.ps1` 成功输出 `dist/RIFT-Mobile-1.16.0.apk`；`apksigner verify` v2/v3 通过；`aapt dump badging` 确认包名 `com.rift.mobile`、versionCode `11600`、versionName `1.16.0`、minSdk 24、targetSdk 34；清单 `extractNativeLibs=true`；三套 ABI 均含 `libriftnode.so` / `libnode.so` / `libc++_shared.so`，ELF NEEDED 依赖与导出的 JNI `Java_com_rift_mobile_NodeRuntime_nativeStart` 符号已逐一检查；APK 内 37 个资源文件与 `nodejs-project-files.txt` 清单一一对应且全部使用正斜杠路径（已修复 aapt2 在 Windows 上写入反斜杠资源名、以及 8.3 短路径导致的资源路径偏移问题）。
+- **构建与包检查**：`scripts/build-android.ps1` 成功输出 `dist/RIFT-Mobile-1.16.1.apk`；`apksigner verify` v2/v3 通过；`aapt dump badging` 确认包名 `com.rift.mobile`、versionCode `11601`、versionName `1.16.1`、minSdk 24、targetSdk 34；清单 `extractNativeLibs=true`；三套 ABI 均含 `libriftnode.so` / `libnode.so` / `libc++_shared.so`，ELF NEEDED 依赖与导出的 JNI `Java_com_rift_mobile_NodeRuntime_nativeStart` 符号已逐一检查；APK 内 37 个资源文件与 `nodejs-project-files.txt` 清单一一对应且全部使用正斜杠路径（已修复 aapt2 在 Windows 上写入反斜杠资源名、以及 8.3 短路径导致的资源路径偏移问题）。
 - **Node 18.20.4 兼容**：用与 APK 内置 libnode 相同版本的 Node.js 18.20.4 运行完整 55 项 Node 测试全部通过；从最终 APK 的 assets 按清单逐项解出服务端，以 Node 18.20.4 启动后 `/healthz` 返回 ok、首页 200。另用 Node 24 对同一解出目录验证 `/`、样式、主脚本、Three.js、共享模块均 200，`/ws` WebSocket 握手收到 `welcome`，`welcome.server.port` 为实际端口且 `welcome.server.hosts` 包含注入的局域网 IP。
-- **触屏与端手互通网页层**：两套真实 Chrome 的移动触屏 E2E 仍适用于同一套网页代码：电脑与移动端同房 1V1、2 真人 0 AI、移动/瞄准/多指/开火/开镜/换弹/切枪/摆头/跳跃/蹲滑/菜单、服务端接受手机开火、双端快照互见、无控制台错误（1.15 引入，1.16 未改动触屏逻辑）。
+- **触屏与端手互通网页层**：两套真实 Chrome 的移动触屏 E2E 仍适用于同一套网页代码：电脑与移动端同房 1V1、2 真人 0 AI、移动/瞄准/多指/开火/开镜/换弹/切枪/摆头/跳跃/蹲滑/菜单、服务端接受手机开火、双端快照互见、无控制台错误（1.15 引入，1.16.0 未改动触屏逻辑；1.16.1 修复手机建房开始入口并完成回归，见下）。
+- **1.16.1 手机建房无法开始的修复**：在 915×412 触屏横屏下复现——创建 5V5 房间后，房间等待遮罩继承了战斗 HUD 的 `pointer-events:none`，既不能触摸滚动，已启用的“开始对战”按钮又被内容挤到视口下方（top≈457，视口高 412），所以点不到。修复：`.overlay` 恢复 `pointer-events:auto`；房间卡片支持触摸滚动；底部操作区 sticky；短横屏紧凑布局让房间号、复制按钮、成员/提示与“开始对战/退出房间”一屏可见。用真实 CDP 触摸事件在 915×412 点击“开始对战”，房间等待层关闭、HUD 倒计时启动（05:59）；桌面 1440×900 用鼠标点击正常开始（06:00）；两端控制台错误为 0。新 APK 内嵌 CSS 已检查含修复规则。
 - **真机限制**：当前环境没有实体 Android 手机；尝试用无硬件加速的 Android 11 x86_64 模拟器（Android SDK Emulator）做启动验收时，WHPX 不可用且 TCG 软件 CPU 在启动阶段崩溃，未进入系统，因此没有模拟器运行结果。腾讯应用宝电脑版（Androws）的 Android WebView 不提供 WebGL，无法作为 RIFT 3D 战场运行环境（其截图报错“无法启动 3D 战场”即此原因，不是本 APK 的服务器或联机逻辑失败）。因此本版本 APK 的原生自动开服路径属于“已编译、已静态检查、已在同版本 Node 上验证内嵌服务端资源”，**仍建议在目标实体手机上完成一次首次启动 → 本机大厅 → 建房/加入的验收**。如果系统提示 WebGL 不支持，请换用实体手机（支持 WebGL 2 的 Android WebView）或电脑上的 Windows 版。
 
-`RIFT-Mobile-1.16.0.apk` 大小 **55,657,318 字节**，SHA-256：`7D62A5BD1BF728AA33BAB47C782FDEA4C670521AA149197DDC8263EBE7EEF6E3`。
+`RIFT-Mobile-1.16.1.apk` 大小 **55,657,318 字节**，SHA-256：`E290734A3F9629CF318E0A2188DF2BF9F29CDA904150DC629E30ADD02678BA61`。
 
 品牌图标、28 张游戏截图与发布数据表见 [`dist/RIFT-1.16.0-media-kit.zip`](dist/RIFT-1.16.0-media-kit.zip)（解压后阅读其中的 `README.md`；包含透明底/白底图标、应用截图、中文数据表、JSON 与 SHA-256 清单）。
 
@@ -445,7 +446,7 @@ npm test
 
 - `android/tests/ServerAddressSelfTest.java`（JVM）：纯 Java 地址规范化自测通过——裸 `IP:端口` 自动补 `http://`、房间号去空格/连字符并转大写、邀请链接提取 `?room=`、显式房间覆盖 URL 中房间、`host:port#CODE`、IPv6、以及空地址/错误协议/非根路径/userinfo/非法房间号的拒绝。
 - `android/tests/RoomDiscoverySelfTest.java`（JVM + 实际 Node 服务器）：Android 使用的 `RoomDiscovery.findRoom()` 通过 UDP 42958 向真实 RIFT 房间广播查询，收到 `RIFT-ROOM-REPLY/1` 并解析房主 IP/TCP 端口/房间号，返回 `ROOM_FOUND 192.168.1.3 <port> <code>`。该自测需要异步启动 Node 服务，否则阻塞 Node 事件循环会造成假失败。
-- `scripts/build-android.ps1`（1.16.0）：最终 `dist/RIFT-Mobile-1.16.0.apk` 构建成功（53.08 MB，55,657,318 字节）；`apksigner verify` v2/v3 通过；`aapt dump badging` 校验包名 `com.rift.mobile`、versionCode `11600`、versionName `1.16.0`、minSdk 24、targetSdk 34、应用名 `RIFT 裂境` 与四项普通权限。APK 包含三套 ABI 的 `libriftnode.so`（约 10 KB JNI 桥）/ `libnode.so` / `libc++_shared.so`，ELF NEEDED 与 JNI 导出符号检查通过；`extractNativeLibs=true`。包内 37 个资源文件与清单逐项对应、全部正斜杠；32 位短路径/反斜杠打包问题已在本轮修复。
+- `scripts/build-android.ps1`（1.16.1）：最终 `dist/RIFT-Mobile-1.16.1.apk` 构建成功（53.08 MB，55,657,318 字节）；`apksigner verify` v2/v3 通过；`aapt dump badging` 校验包名 `com.rift.mobile`、versionCode `11601`、versionName `1.16.1`、minSdk 24、targetSdk 34、应用名 `RIFT 裂境` 与四项普通权限。APK 包含三套 ABI 的 `libriftnode.so`（约 10 KB JNI 桥）/ `libnode.so` / `libc++_shared.so`，ELF NEEDED 与 JNI 导出符号检查通过；`extractNativeLibs=true`。包内 37 个资源文件与清单逐项对应、全部正斜杠；32 位短路径/反斜杠打包问题已在本轮修复。
 - **内嵌服务端兼容测试**：用与 APK 内置 libnode 同版本的 Node.js 18.20.4 运行 55 项 Node 测试全部通过；从最终 APK 解出 assets 后以 Node 18.20.4 启动 `server/index.js`，`/healthz` 正常返回 ok、首页 200；同一解出目录以 Node 24 验证首页、样式、主脚本、Three.js、共享模块 200，`/ws` 握手收到 `welcome`，`server.port` 为实际端口，`server.hosts` 包含注入的局域网 IP，`RIFT_PORT_FILE` 写入实际端口。Android 原生活动能否在真实设备 WebView 上完成首次启动/加载仍需真机验收（本环境无实体 Android 手机）。
 
 ### 真实 Chrome 浏览器实测
@@ -510,10 +511,10 @@ android/
   tests/ ... 原生纯 Java 自测
   signing/  本地 APK 签名 keystore 与属性（仅本机侧载，不是商店签名）
   README.md 手机完整版架构、自开服/联机、触屏、构建与签名说明
-dist/RIFT-portable-1.16.0/  便携文件夹：RIFT.exe 启动器 + app + runtime + webview2
-dist/RIFT-Setup-1.16.0.exe  安装 / 升级程序（保留账号数据）
-dist/RIFT-1.16.0-portable.zip  便携文件夹压缩包
-dist/RIFT-Mobile-1.16.0.apk   Android 手机完整版（内置 Node 服务端 + 客户端，自开服/联机/触屏）
+dist/RIFT-portable-1.16.1/  便携文件夹：RIFT.exe 启动器 + app + runtime + webview2
+dist/RIFT-Setup-1.16.1.exe  安装 / 升级程序（保留账号数据）
+dist/RIFT-1.16.1-portable.zip  便携文件夹压缩包
+dist/RIFT-Mobile-1.16.1.apk   Android 手机完整版（内置 Node 服务端 + 客户端，自开服/联机/触屏）
 dist/legacy-singlefile/RIFT-singlefile.exe  旧版单文件 EXE（已不作为主分发方式）
 Dockerfile        云端/容器部署（账号目录已声明为 volume）
 deploy/           VPS 一键部署：docker-compose.yml、Caddyfile、.env.example 与部署指南
@@ -535,14 +536,14 @@ deploy/           VPS 一键部署：docker-compose.yml、Caddyfile、.env.examp
 - **Android 手机版与端手互通**：自 1.16.0 起 APK 不再是瘦客户端，而是内置完整 RIFT 服务端与客户端（Node.js 18.20.4 `libnode.so` + 与电脑版相同的 `server/`、`shared/`、`public/`、`vendor/`、`ws`）。打开应用自动在手机本机开服并进入大厅；手机既可直接游玩/建房、由 AI 补齐，也可作房主让同一 Wi-Fi 的电脑或其他手机用 5 位房间号/邀请链接加入，还可通过手动连接页加入电脑或另一台手机。手机自开服依赖应用进程：没有前台服务，需保持应用在前台并点亮屏幕，切到后台或被系统回收后作为房主的服务器与对局会结束；正在进行对局时锁屏/切后台也不会暂停服务器端战斗，手机玩家可能被击败。要求 Android 7.0+ 与支持 WebGL 的系统 WebView；APK 含 arm64-v8a / armeabi-v7a / x86_64，使用本地自签名证书（非商店签名），安装需允许未知来源。未提供 iOS 原生应用（iPhone 可用手机浏览器访问房主地址，触屏层同样生效，但无法本地开服）。手机自开服的局域网邀请受路由器 AP 隔离、UDP 广播/组播限制和 Windows 防火墙（TCP 游戏端口、UDP 42858）影响，失败时用邀请链接/地址直连或把手动连接页当作备用。腾讯应用宝电脑版等不提供 WebGL 的安卓容器无法渲染 3D 战场，请使用实体手机；APK 尚未在实体 Android 设备上安装验证（见测试章节）。
 - **设备**：电脑端为键鼠设计，Android 手机/平板与手机浏览器使用横屏触屏控制层（需要支持 WebGL 的系统 WebView / 现代浏览器）；竖屏会提示旋转。APK 锁定横屏；桌面端仍保留键鼠操作与窗口布局。
 
-### 最终构建校验（1.16.0）
+### 最终构建校验（1.16.1）
 
-- Windows 构建：`BuildId 7dd25be6615f`。
-- [`dist/RIFT-Mobile-1.16.0.apk`](dist/RIFT-Mobile-1.16.0.apk)：**55,657,318 字节**，SHA-256 `7D62A5BD1BF728AA33BAB47C782FDEA4C670521AA149197DDC8263EBE7EEF6E3`。`aapt dump badging`：`com.rift.mobile`、`versionCode 11600`、`versionName 1.16.0`、`sdkVersion 24`、`targetSdkVersion 34`。
-- [`dist/RIFT-Setup-1.16.0.exe`](dist/RIFT-Setup-1.16.0.exe)：35,843,072 字节，SHA-256 `945ED043B5A565EAFE819CC40A14B4551A7DD33855E878314ABB086BEA333CFC`。
-- [`dist/RIFT-1.16.0-portable.zip`](dist/RIFT-1.16.0-portable.zip)：35,773,812 字节，SHA-256 `940AFA379213F4FF663BC6CC42593FEE644CB4F4FB04B3C834B42407014BDA99`。
-- [`dist/RIFT-portable-1.16.0/RIFT.exe`](dist/RIFT-portable-1.16.0/RIFT.exe)：51,200 字节，SHA-256 `1863B4DC49AD5565CCE3184640C7F842F23EAA8102872BA2F035F3D53479617C`。
-- Windows 端验证：便携版 `RIFT.exe --smoke --port 31456 --local` 返回 `OK` 且首页 200；安装器静默安装 1.15.0 → 覆盖升级 1.16.0（临时目录、`/NODESKTOP`）后旧版/新版均启动成功，正式账号文件升级前后长度与 SHA-256 不变；卸载器 `/S` 退出 0 并清理临时目录。
+- Windows 构建：`BuildId 9509db499e5b`。
+- [`dist/RIFT-Mobile-1.16.1.apk`](dist/RIFT-Mobile-1.16.1.apk)：**55,657,318 字节**，SHA-256 `E290734A3F9629CF318E0A2188DF2BF9F29CDA904150DC629E30ADD02678BA61`。`aapt dump badging`：`com.rift.mobile`、`versionCode 11601`、`versionName 1.16.1`、`sdkVersion 24`、`targetSdkVersion 34`。
+- [`dist/RIFT-Setup-1.16.1.exe`](dist/RIFT-Setup-1.16.1.exe)：35,843,584 字节，SHA-256 `927F1DFE93BA4625E34AE0F98E3C5E324980F8C787E130EDCB265079DC78194F`。
+- [`dist/RIFT-1.16.1-portable.zip`](dist/RIFT-1.16.1-portable.zip)：35,774,299 字节，SHA-256 `BE5F3D7764F8AF6AA1FCC36DF943B197209BB3222AE8A674DCD26A16AFA1FCCA`。
+- [`dist/RIFT-portable-1.16.1/RIFT.exe`](dist/RIFT-portable-1.16.1/RIFT.exe)：51,200 字节，SHA-256 `BCCEAA168972A7F4B15EAD4A2A47B55C8D13CE19831A8DA2955FF0C4CE60B565`。
+- Windows 端验证：便携版 `RIFT.exe --smoke --port 31459 --local` 返回 `OK` 且首页 200；安装器静默安装 1.16.0 → 覆盖升级 1.16.1（临时目录、`/NODESKTOP`）后旧版/新版均启动成功，正式账号文件升级前后长度与 SHA-256 不变；卸载器 `/S` 退出 0 并清理临时目录。
 
 ## 许可
 

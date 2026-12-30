@@ -129,16 +129,17 @@ $out = "$env:TEMP\rift-java-selftest"
 - `android:usesCleartextTraffic="true"`：连接局域网 `http://IP:端口`（包括本机回环 `http://127.0.0.1:端口`）与 `ws://` 需要；HTTPS/WSS 服务器同样可用，WebView 对证书错误一律取消并返回连接页。
 - `android:extractNativeLibs="true"`：安装时把三套 ABI 的 `libnode.so` / `libriftnode.so` / `libc++_shared.so` 解出到 native library 目录，供 `System.loadLibrary` 加载。
 - 应用私有数据：`files/nodejs-project/`（解压后的完整游戏/服务端）、`files/data/accounts.json`（账号/好友，更新保留）、`files/logs/server.log`（内嵌 Node 输出）、`files/local-port.txt`（当前实际端口）。WebView 的 localStorage 也保存在应用私有数据目录。
-- `minSdk 24`（Android 7.0），`targetSdk 34`，`versionCode 11600`，`versionName 1.16.0`。
+- `minSdk 24`（Android 7.0），`targetSdk 34`，`versionCode 11601`，`versionName 1.16.1`。
 - libnode 18.20.4 的 ELF LOAD 段对齐为 4 KB（`0x1000`）；面向常见 4 KB 页大小的 Android 7.0+ 手机/模拟器。若设备使用其他页大小或极旧 WebView，请先更新系统 WebView 并在目标设备验收。
 - WebView 渲染要求设备支持 WebGL（RIFT 的 3D 战场使用 Three.js/WebGL）。Android System WebView 过旧时请先更新「Android System WebView」或 Chrome。**腾讯应用宝电脑版（Androws）的 WebView 不提供 WebGL**，会出现“无法启动 3D 战场”，这不是服务端/联机逻辑问题，也不是支持的运行环境；请在实体 Android 手机上运行 APK，电脑上用 Windows 版。
 - 局域网发现/加入失败常见原因：不同 Wi-Fi/访客网络、路由器 AP 隔离、Windows 防火墙阻止 `node.exe`（TCP 端口 + UDP 42858）、对方 RIFT 未启动或房间已关闭。可直接用邀请链接/完整地址连接，或让手机作房主。
 
-## 当前验证范围（1.16.0）
+## 当前验证范围（1.16.1）
 
-- APK 构建成功（约 53.08 MB / 55,657,318 字节）；`apksigner verify` 使用 v2/v3 签名通过；`aapt dump badging` 校验包名 `com.rift.mobile`、versionCode `11600`、versionName `1.16.0`、minSdk 24 / targetSdk 34、应用标签与四项普通权限。
-- 清单 `extractNativeLibs=true`；三套 ABI 均打包 `libriftnode.so`、`libnode.so`、`libc++_shared.so`；用 `llvm-readelf` 检查 NEEDED（`libnode.so`/`liblog.so`/`libc++_shared.so`/`libm.so`/`libdl.so`/`libc.so`）与每个 ABI 的 JNI 导出符号 `Java_com_rift_mobile_NodeRuntime_nativeStart`；APK 的 37 个资源条目与 `assets/nodejs-project-files.txt` 清单逐项对应、全部正斜杠；内嵌 `package.json` 为 1.16.0，`server/index.js` 含端口文件写入代码。
+- APK 构建成功（约 53.08 MB / 55,657,318 字节）；`apksigner verify` 使用 v2/v3 签名通过；`aapt dump badging` 校验包名 `com.rift.mobile`、versionCode `11601`、versionName `1.16.1`、minSdk 24 / targetSdk 34、应用标签与四项普通权限。
+- 清单 `extractNativeLibs=true`；三套 ABI 均打包 `libriftnode.so`、`libnode.so`、`libc++_shared.so`；用 `llvm-readelf` 检查 NEEDED（`libnode.so`/`liblog.so`/`libc++_shared.so`/`libm.so`/`libdl.so`/`libc.so`）与每个 ABI 的 JNI 导出符号 `Java_com_rift_mobile_NodeRuntime_nativeStart`；APK 的 37 个资源条目与 `assets/nodejs-project-files.txt` 清单逐项对应、全部正斜杠；内嵌 `package.json` 为 1.16.1，`server/index.js` 含端口文件写入代码。
 - **同版本 Node 运行验证**：Android 内置运行时为 Node.js 18.20.4；本机用 Windows 版 Node.js 18.20.4 运行仓库 55 项 Node 测试全部通过。把最终 APK 的 `assets/nodejs-project/` 按清单解出后用 Node.js 18.20.4 启动 `server/index.js`：`/healthz` 返回 ok、首页 HTTP 200。另用 Node 24 对同一解出目录验证首页、样式、主脚本、Three.js、共享模块均 200，`/ws` WebSocket 收到 `welcome`，`welcome.server.port` 等于实际端口，`welcome.server.hosts` 包含注入的 `RIFT_LAN_HOSTS`；`RIFT_PORT_FILE` 写入实际端口（含首选端口被占用时自动改用后续端口的逻辑由服务端原有测试/实现保证）。
 - JVM 地址规范自测通过；JVM `RoomDiscovery.findRoom()` 与真实 Node RIFT 服务器异步实测，成功解析房主 IP/TCP 端口并返回房间号。
-- 网页触屏层与端手互通由两套真实 Chrome 验收（1.15 引入，1.16 未改触屏逻辑）：电脑端创建 1V1 房间、移动端通过邀请链接进入、双端同一房间（2 真人、0 AI）、房主开始后双方进入对局，手机端可正常开镜/开火/换弹/切枪/摆头/跳跃/蹲下/菜单/暂停恢复；服务端实际接受手机开火并保持弹药同步；双端快照互相可见；无控制台错误。
+- 网页触屏层与端手互通由两套真实 Chrome 验收（1.15 引入；1.16.0 未改触屏逻辑，1.16.1 修复手机建房开始入口）：电脑端创建 1V1 房间、移动端通过邀请链接进入、双端同一房间（2 真人、0 AI）、房主开始后双方进入对局，手机端可正常开镜/开火/换弹/切枪/摆头/跳跃/蹲下/菜单/暂停恢复；服务端实际接受手机开火并保持弹药同步；双端快照互相可见；无控制台错误。
+- **1.16.1 手机建房无法开始的修复与回归**：在 915×412 触屏横屏下复现：创建 5V5 房间后 `.hud { pointer-events:none }` 被 `.overlay` 继承，房间卡片无法接收触摸滚动，而“开始对战”按钮被挤到视口下方（top≈457，视口高 412），因此无法开始。修复：`.overlay` 明确恢复 `pointer-events:auto`；房间卡片启用 `overscroll-behavior:contain`、`-webkit-overflow-scrolling:touch`、`touch-action:pan-y`；底部操作区改为 sticky；短横屏增加紧凑布局（房间号、复制按钮、邀请信息、成员/提示与开始/退出按钮一屏可见）。用 CDP 在 915×412 触屏环境发送真实触摸事件点击「开始对战」：房间等待层关闭、HUD 倒计时启动（05:59）；桌面 1440×900 用鼠标点击也正常开始（06:00），两端控制台错误为 0。最终 APK 内嵌的 `styles.css` 已检查包含上述规则。
 - **真机限制**：尚未在实体 Android 手机上安装运行（当前环境没有实体 Android 手机；尝试无硬件加速的 Android 11 x86_64 模拟器时 WHPX 不可用、TCG 在启动阶段崩溃，未进入系统）。腾讯应用宝电脑版无法提供 RIFT 所需的 WebGL，不能作为真机替代。APK 原生自动开服/WebView 加载路径已完成编译、打包检查、JNI/ELF 检查与同版本 Node 内嵌资源验证，但仍需在目标实体手机上做一次「首次启动 → 本机大厅 → 创建房间/本机开始」与「电脑用房间号/邀请链接加入手机房主」的验收；若遇到设备特定问题请记录 Android 版本、WebView 版本、手机 ABI 和 RIFT 日志。
