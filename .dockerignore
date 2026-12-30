@@ -1,0 +1,11 @@
+shots
+docs
+tests
+*.md
+start-game.cmd
+scripts
+server/data
+shots
+deploy
+.env
+dist

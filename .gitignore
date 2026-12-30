@@ -1,0 +1,7 @@
+server/data/
+shots/
+.env
+node_modules/
+dist/
+android/signing/
+*.log

@@ -1,0 +1,66 @@
+name: rift
+
+services:
+  rift:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      RIFT_PUBLIC_URL: "https://${DOMAIN:?Set DOMAIN in deploy/.env}"
+      RIFT_ACCOUNT_FILE: "/app/data/accounts.json"
+      RIFT_SMS_WEBHOOK_URL: "${RIFT_SMS_WEBHOOK_URL:-}"
+    expose:
+      - "3000"
+    volumes:
+      - rift-data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
+      interval: 20s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rift-net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      rift:
+        condition: service_healthy
+    environment:
+      DOMAIN: "${DOMAIN:?Set DOMAIN in deploy/.env}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rift-net
+
+networks:
+  rift-net:
+
+volumes:
+  rift-data:
+    name: rift-data
+  caddy-data:
+    name: rift-caddy-data
+  caddy-config:
+    name: rift-caddy-config
