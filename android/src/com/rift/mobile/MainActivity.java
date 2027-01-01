@@ -50,6 +50,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.Inet4Address;
@@ -61,11 +62,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * RIFT Mobile: native Android shell around the complete RIFT game. The same
- * Node.js server, shared game code and web client that ship with the Windows
- * build are bundled in the APK and started in-process; the WebView loads the
- * local lobby. The manual connection page remains available for joining a
- * desktop or another phone, so rooms can be hosted or joined either way.
+ * RIFT Mobile: a client of the one central RIFT server. The WebView loads that
+ * server's lobby directly; accounts, friends, presence, rooms and matches all
+ * live on that server, so Android and Windows players share the same state.
+ * The primary address comes from assets/rift-server-url.txt and can be edited
+ * on the manual connection page if the server address changes.
  */
 public class MainActivity extends Activity {
   private static final int COLOR_BG = 0xFF070B19;
@@ -101,6 +102,7 @@ public class MainActivity extends Activity {
   private int discoveryToken;
   private int localStartToken;
   private volatile String localUrl;
+  private String centralServerUrl = "http://192.168.1.3:3000";
   private WifiManager.MulticastLock multicastLock;
 
   @Override
@@ -130,7 +132,8 @@ public class MainActivity extends Activity {
 
     setContentView(root);
     applyConnectSystemBars();
-    startLocalServer();
+    centralServerUrl = loadCentralServerUrl();
+    startCentralServer();
   }
 
   private void configureWebView() {
@@ -148,7 +151,7 @@ public class MainActivity extends Activity {
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
     settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-    settings.setUserAgentString(settings.getUserAgentString() + " RIFT-Mobile/1.16.1");
+    settings.setUserAgentString(settings.getUserAgentString() + " RIFT-Mobile/1.17.0");
     webView.setBackgroundColor(COLOR_BG);
     webView.setVerticalScrollBarEnabled(false);
     webView.setHorizontalScrollBarEnabled(false);
@@ -207,7 +210,7 @@ public class MainActivity extends Activity {
     content.addView(title, titleParams);
 
     TextView subtitle = new TextView(this);
-    subtitle.setText("内置与电脑版相同的完整 RIFT：手机自开服、建房、联机；也可手动连接电脑或其他手机");
+    subtitle.setText("唯一 RIFT 服务器客户端：与电脑玩家共享同一账号、好友、在线状态、房间与对局");
     subtitle.setTextColor(COLOR_SOFT);
     subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
     subtitle.setGravity(Gravity.CENTER);
@@ -231,23 +234,23 @@ public class MainActivity extends Activity {
     formParams.topMargin = dp(12);
     content.addView(form, formParams);
 
-    localLobbyButton = makeButton("进入手机本机大厅（手机自开服）", true, 48);
+    localLobbyButton = makeButton("连接唯一服务器", true, 48);
     localLobbyButton.setOnClickListener(view -> {
       hideKeyboard();
-      startLocalServer();
+      startCentralServer();
     });
     form.addView(localLobbyButton, topMarginParams(dp(2)));
 
     TextView localHint = new TextView(this);
-    localHint.setText("同一套服务端、地图、武器、账号与联机逻辑。首次启动会自动解压内置游戏资源。");
+    localHint.setText("所有电脑和手机都只连接这一台服务器；不在手机本地开服，好友、在线状态与房间由服务端统一管理。");
     localHint.setTextColor(COLOR_MUTED);
     localHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
     localHint.setLineSpacing(dp(2), 1f);
     localHint.setPadding(dp(3), dp(5), dp(3), 0);
     form.addView(localHint, topMarginParams(dp(4)));
 
-    form.addView(makeLabel("其他房主地址（电脑或另一台手机）"), topMarginParams(dp(14)));
-    serverInput = makeField("192.168.1.3:3000 或粘贴邀请链接", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+    form.addView(makeLabel("唯一服务器地址（可修改）"), topMarginParams(dp(14)));
+    serverInput = makeField("http://192.168.1.3:3000", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
     serverInput.setImeOptions(EditorInfo.IME_ACTION_NEXT);
     serverInput.setFilters(new InputFilter[] { new InputFilter.LengthFilter(2048) });
     form.addView(serverInput, topMarginParams(dp(5)));
@@ -277,10 +280,10 @@ public class MainActivity extends Activity {
 
     TextView help = new TextView(this);
     help.setText("使用说明\n"
-        + "1. 手机自开服（推荐）：打开游戏后会自动进入本机大厅。手机内置完整端游，可直接游玩、用房间号/邀请链接让别人加入，联机规则与电脑版完全一致。\n"
-        + "2. 电脑或其他手机加入手机房主：所有设备连接同一 Wi-Fi，在对方 RIFT 的主页填写本机大厅显示的邀请地址或 5 位房间号。\n"
-        + "3. 手机加入电脑或其他手机房主：在上方「其他房主地址」填 http://192.168.1.3:3000 这样的地址（或粘贴邀请链接）并填写房间号；或只填房间号点「仅凭房间号查找」。\n"
-        + "本机大厅请保持应用在前台；退出应用或系统回收进程后，手机会停止作为房主。连接失败时请确认对方 RIFT 仍在运行、地址与端口正确、Windows 防火墙允许 node.exe 访问网络（TCP 端口与 UDP 42858），且路由器未开启 AP 隔离。\n"
+        + "1. 唯一服务器在电脑上：服务器电脑运行 RIFT 服务器（RIFT.exe --server --no-open 或 start-server.cmd），保持它运行。\n"
+        + "2. 手机与服务器电脑连接同一 Wi-Fi，打开游戏会自动连接唯一服务器并进入同一个大厅。账号、好友、在线状态、房间与对局全部由服务端统一管理。\n"
+        + "3. 如服务器地址变化或连接失败，在「唯一服务器地址」填 http://服务器IP:3000 后点「连接唯一服务器」或「连接这个服务器」。手机端不再启动本机服务器。\n"
+        + "连接失败时请确认服务器电脑已开机、RIFT 服务器正在运行、手机与服务器在同一 Wi-Fi，Windows 防火墙允许 node.exe 访问网络（TCP 3000 与 UDP 42858），且路由器未开启 AP 隔离。\n"
         + "操作：横屏，左侧摇杆移动，右侧拖动瞄准，按开火/瞄准等屏幕按钮；其余玩法与电脑版相同。");
     help.setTextColor(COLOR_MUTED);
     help.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
@@ -324,7 +327,7 @@ public class MainActivity extends Activity {
     box.addView(loadingSpinner, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
     loadingText = new TextView(this);
-    loadingText.setText("正在启动手机本机服务器…");
+    loadingText.setText("正在连接唯一服务器…");
     loadingText.setTextColor(COLOR_PAPER);
     loadingText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
     loadingText.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -427,99 +430,49 @@ public class MainActivity extends Activity {
     return Math.round(value * getResources().getDisplayMetrics().density);
   }
 
+  /** Reads the single central server base URL baked into this APK by build-android.ps1. */
+  private String loadCentralServerUrl() {
+    String fallback = centralServerUrl;
+    try (InputStream input = getAssets().open("rift-server-url.txt");
+         BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
+      String line;
+      while ((line = reader.readLine()) != null) {
+        line = line.trim();
+        if (line.isEmpty() || line.startsWith("#")) continue;
+        if (!line.startsWith("http://") && !line.startsWith("https://")) line = "http://" + line;
+        while (line.endsWith("/")) line = line.substring(0, line.length() - 1);
+        return line;
+      }
+    } catch (IOException ignored) {
+      // Fall through to the compiled-in default.
+    }
+    return fallback;
+  }
+
   /**
-   * Starts the bundled Node.js RIFT server (if needed) and opens the local
-   * lobby in the WebView once it is healthy. Runs on the single background
-   * executor, so extraction can never race with a second start request.
+   * Client mode: connect the WebView to the one shared RIFT server. The APK
+   * never starts its bundled Node runtime here, so every desktop and phone
+   * player shares the same accounts, friends, presence, rooms and matches.
    */
-  private void startLocalServer() {
+  private void startCentralServer() {
     if (discovering) {
       discovering = false;
       setConnectButtonsEnabled(true);
     }
     discoveryToken++;
     localStartToken++;
-    final int token = localStartToken;
-    localUrl = null;
+    localUrl = centralServerUrl;
     currentUrl = null;
-    if (webView != null) {
-      webView.stopLoading();
-      webView.loadUrl("about:blank");
-      webView.setVisibility(View.GONE);
-    }
     connectLayer.setVisibility(View.GONE);
     loadingLayer.setVisibility(View.VISIBLE);
-    loadingText.setText("正在启动手机本机服务器…");
-    loadingUrlText.setText("首次启动会解压内置的完整端游，请稍候…");
+    loadingText.setText("正在连接唯一服务器…");
+    loadingUrlText.setText(centralServerUrl);
     loadingCancelButton.setText("手动连接其他服务器");
     loadingCancelButton.setEnabled(true);
-    if (localLobbyButton != null) localLobbyButton.setText("进入手机本机大厅（手机自开服）");
+    if (localLobbyButton != null) localLobbyButton.setText("连接唯一服务器");
     applyConnectSystemBars();
     acquireMulticastLock();
-    final android.content.Context app = getApplicationContext();
-    executor.execute(() -> {
-      String failure = null;
-      int port = 0;
-      try {
-        if (token != localStartToken || isFinishing()) return;
-        NodeRuntime.start(app, collectLanHosts());
-        long deadline = SystemClock.uptimeMillis() + 180000L;
-        while (token == localStartToken && !isFinishing() && !isDestroyed()) {
-          if (NodeRuntime.hasExited()) {
-            failure = "本机服务器已退出（退出码 " + NodeRuntime.exitCode() + "）";
-            break;
-          }
-          int candidate = readLocalPort();
-          if (candidate > 0 && probeLocalHealth(candidate)) {
-            port = candidate;
-            break;
-          }
-          if (SystemClock.uptimeMillis() > deadline) {
-            failure = "本机服务器启动超时";
-            break;
-          }
-          try {
-            Thread.sleep(200L);
-          } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return;
-          }
-        }
-      } catch (Throwable error) {
-        failure = "无法启动本机服务器：" + error.getClass().getSimpleName()
-            + (error.getMessage() == null ? "" : "（" + error.getMessage() + "）");
-      }
-      if (port <= 0) {
-        // A null failure means the user navigated away while we were waiting.
-        if (failure == null || token != localStartToken) return;
-        final String message = failure;
-        runOnUiThread(() -> {
-          if (token == localStartToken && !isFinishing() && !isDestroyed()) showLocalStartFailure(message);
-        });
-        return;
-      }
-      final int boundPort = port;
-      runOnUiThread(() -> {
-        if (token != localStartToken || isFinishing() || isDestroyed()) return;
-        localUrl = "http://127.0.0.1:" + boundPort + "/";
-        startGame(localUrl);
-      });
-    });
-  }
-
-  private void showLocalStartFailure(String message) {
-    localStartToken++;
-    String log = NodeRuntime.tailLog(this);
-    showConnectScreen();
-    StringBuilder detail = new StringBuilder(message);
-    if (!log.isEmpty()) {
-      if (log.length() > 900) log = log.substring(log.length() - 900);
-      detail.append("\n\n").append(log);
-    } else {
-      detail.append("\n未生成服务器日志。请重试，或手动连接电脑/其他手机的 RIFT 服务器。");
-    }
-    if (localLobbyButton != null) localLobbyButton.setText("重试启动手机本机服务器");
-    setStatus(detail.toString(), COLOR_CORAL_HI);
+    startGame(centralServerUrl);
   }
 
   /** IPv4 LAN addresses visible to Android; passed to the Node server for invite URLs. */
@@ -668,8 +621,8 @@ public class MainActivity extends Activity {
 
   private void startGame(String url) {
     currentUrl = url;
-    boolean local = url != null && url.startsWith("http://127.0.0.1:");
-    loadingText.setText(local ? "正在打开手机本机大厅…" : "正在连接服务器…");
+    boolean central = url != null && url.equals(centralServerUrl);
+    loadingText.setText(central ? "正在连接唯一服务器…" : "正在连接服务器…");
     loadingUrlText.setText(url);
     loadingCancelButton.setText("取消并返回连接页");
     loadingCancelButton.setEnabled(true);
@@ -692,7 +645,7 @@ public class MainActivity extends Activity {
     }
     if (loadingLayer != null) loadingLayer.setVisibility(View.GONE);
     if (connectLayer != null) connectLayer.setVisibility(View.VISIBLE);
-    if (localLobbyButton != null) localLobbyButton.setText("进入手机本机大厅（手机自开服）");
+    if (localLobbyButton != null) localLobbyButton.setText("连接唯一服务器");
     setConnectButtonsEnabled(true);
     setStatus("", COLOR_SOFT);
     applyConnectSystemBars();
@@ -700,7 +653,7 @@ public class MainActivity extends Activity {
 
   private void handleConnectionFailure() {
     if (currentUrl == null || webView == null || webView.getVisibility() != View.VISIBLE) return;
-    final boolean local = currentUrl.startsWith("http://127.0.0.1:");
+    final boolean central = currentUrl.startsWith(centralServerUrl);
     final String failedUrl = currentUrl;
     currentUrl = null;
     webView.stopLoading();
@@ -709,18 +662,11 @@ public class MainActivity extends Activity {
     loadingLayer.setVisibility(View.GONE);
     connectLayer.setVisibility(View.VISIBLE);
     setConnectButtonsEnabled(true);
-    if (local) {
-      String log = NodeRuntime.tailLog(this);
-      StringBuilder message = new StringBuilder("本机大厅加载失败：无法访问 ").append(failedUrl)
-          .append("。内置服务器可能已退出，可点上方按钮重试。");
-      if (!log.isEmpty()) {
-        if (log.length() > 500) log = log.substring(log.length() - 500);
-        message.append("\n\n").append(log);
-      }
-      if (localLobbyButton != null) localLobbyButton.setText("重试启动手机本机服务器");
-      setStatus(message.toString(), COLOR_CORAL_HI);
+    if (central) {
+      if (localLobbyButton != null) localLobbyButton.setText("重新连接唯一服务器");
+      setStatus("无法连接唯一服务器：" + failedUrl + "。请确认服务器电脑已开机、RIFT 服务器已启动、手机与服务器在同一 Wi-Fi，且 Windows 防火墙允许 node.exe 访问 TCP 3000。地址变化时可在下方修改服务器地址。", COLOR_CORAL_HI);
     } else {
-      setStatus("连接失败：无法访问服务器。请检查地址和端口、手机与对方是否在同一 Wi-Fi、对方 RIFT 是否已启动，以及电脑防火墙是否允许 node.exe 访问专用网络（TCP 端口与 UDP 42858）。", COLOR_CORAL_HI);
+      setStatus("连接失败：无法访问服务器。请检查地址和端口、手机与服务器是否在同一 Wi-Fi、服务器电脑的 RIFT 是否已启动，以及防火墙是否允许 node.exe 访问专用网络（TCP 端口与 UDP 42858）。", COLOR_CORAL_HI);
     }
     applyConnectSystemBars();
   }
@@ -796,10 +742,9 @@ public class MainActivity extends Activity {
   public void onBackPressed() {
     if (webView == null || webView.getVisibility() != View.VISIBLE) {
       if (connectLayer != null && connectLayer.getVisibility() == View.VISIBLE) {
-        // Return to a healthy local lobby; if there is none, let Back exit
-        // normally instead of trapping the user on the manual page.
-        if (localUrl != null && !NodeRuntime.hasExited()) startGame(localUrl);
-        else super.onBackPressed();
+        // Leave the manual connection page normally instead of looping back
+        // into the same loading screen when the central server is offline.
+        super.onBackPressed();
       } else {
         super.onBackPressed();
       }
@@ -809,15 +754,15 @@ public class MainActivity extends Activity {
       showConnectScreen();
       return;
     }
-    final String[] actions = { "继续游戏", "返回手机本机大厅", "手动连接其他服务器", "退出应用" };
+    final String[] actions = { "继续游戏", "返回唯一服务器", "手动连接其他服务器", "退出应用" };
     new AlertDialog.Builder(this)
         .setTitle("离开当前页面？")
         .setItems(actions, (dialog, which) -> {
           if (which == 1) {
-            if (localUrl != null && !NodeRuntime.hasExited()) {
+            if (localUrl != null) {
               startGame(localUrl);
             } else {
-              startLocalServer();
+              startCentralServer();
             }
           } else if (which == 2) {
             showConnectScreen();

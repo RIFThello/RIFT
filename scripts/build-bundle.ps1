@@ -10,9 +10,10 @@
 
 param(
   [string]$NodeExe = '',
-  [string]$Version = '1.16.1',
+  [string]$Version = '1.17.0',
   [string]$OutputDir = 'dist',
-  [string]$PortableName = 'RIFT-portable'
+  [string]$PortableName = 'RIFT-portable',
+  [string]$ServerUrl = 'http://192.168.1.3:3000'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,6 +50,9 @@ $tmp = Join-Path $work 'tmp'
 $outDir = Join-Path $root $OutputDir
 $utf8Bom = New-Object System.Text.UTF8Encoding($true)
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+if (-not $ServerUrl) { $ServerUrl = 'http://192.168.1.3:3000' }
+$ServerUrl = $ServerUrl.Trim().TrimEnd('/')
+if ($ServerUrl -notmatch '^https?://') { $ServerUrl = 'http://' + $ServerUrl }
 
 function Invoke-Csc {
   param([string]$RspFile, [string]$What)
@@ -79,6 +83,12 @@ try {
   foreach ($f in 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll', 'LICENSE.txt', 'NOTICE.txt') {
     Copy-Item -LiteralPath (Join-Path $wvSrc $f) -Destination (Join-Path $wvDst $f) -Force
   }
+  # Every ordinary RIFT.exe launch is a client of this one server. The URL is
+  # read from this text file (editable without rebuilding) and also baked into
+  # RIFT.exe as a fallback.
+  [IO.File]::WriteAllText((Join-Path $stage 'server-url.txt'), $ServerUrl + "`r`n", $utf8NoBom)
+  $serverCmd = "@echo off`r`ncd /d `"%~dp0`"`r`nstart `"RIFT Server`" `"RIFT.exe`" --server --no-open`r`n"
+  [IO.File]::WriteAllText((Join-Path $stage 'start-server.cmd'), $serverCmd, [Text.Encoding]::ASCII)
   Write-Output ("Bundled Node runtime: {0:N1} MB" -f ((Get-Item -LiteralPath (Join-Path $runtime 'node.exe')).Length / 1MB))
 
   # Build id = content hash of the bundled programs + version.
@@ -106,92 +116,62 @@ try {
   }
   [IO.File]::WriteAllText((Join-Path $stage 'version.json'), ($versionObj | ConvertTo-Json), $utf8NoBom)
 
-  $portableReadme = @"
+    $portableReadme = @"
 RIFT / 裂境 — 便携版 v$Version (build $buildId)
 ====================================================
 
-双击本文件夹里的 RIFT.exe 即可启动：程序会启动内置 Node 服务器（默认允许
-局域网加入）并直接在本程序自己的原生窗口中显示游戏画面（内嵌 WebView2，
-默认最大化，无地址栏/标签页，不另开 Chrome/Edge 窗口）。
+当前版本采用“唯一服务器 + 多客户端”模式：一台 Windows 电脑运行唯一服务器，所有 Windows 和
+Android 客户端都连接它；账号、好友、在线状态、房间号与对局全部由这台服务器统一管理。
+普通启动 RIFT.exe 只是客户端，不会在本机启动第二个服务器；手机端也不再在手机本地开服。
 
-整个文件夹必须保持在一起：RIFT.exe、app\、runtime\、webview2\ 缺一不可。
-可以把整个文件夹复制到任意位置/移动硬盘使用；不要把 RIFT.exe 单独拖出来。
+一台电脑作为唯一服务器：
+  1. 在服务器电脑的 RIFT 文件夹双击 start-server.cmd（等同 RIFT.exe --server --no-open）；
+     也可用 RIFT.exe --server 同时开服并打开本机客户端。
+  2. 服务器默认监听 0.0.0.0:3000。首次启动若 Windows 防火墙询问，请允许 node.exe 访问专用网络。
+     同一 Wi-Fi 的其他电脑/手机连接 http://<服务器电脑IP>:3000；本构建默认地址见同目录 server-url.txt。
+  3. 普通启动 RIFT.exe 就是客户端：读取同目录 server-url.txt 的地址并直接连接。
+     也可临时用 RIFT.exe --server-url http://服务器IP:3000 指定。
+  4. 服务器 IP 变化时，修改各 Windows 客户端同目录 server-url.txt 并重启客户端；
+     手机端默认地址由打包参数 -ServerUrl 写入，连接失败时可在手机原生连接页修改。
+  5. 服务器需保持运行。服务器账号数据默认在 %LOCALAPPDATA%\RIFT\data\accounts.json。
 
-房间号联机（5V5 团队竞技 / 大乱斗 / 1V1 单挑）：
-  大厅选择「团队竞技」「大乱斗」或「单挑」→「创建房间」，获得 5 位房间号与邀请链接。
-  - 同一 Wi-Fi 下直接输入 5 位房间号：程序会自动在局域网找到房主的房间并进入
-    （需要 UDP 42858 可通行；首次运行请在 Windows 防火墙中允许 node.exe）。
-  - 朋友打开同一个游戏地址：同样直接输入 5 位房间号即可。
-  - 也可以粘贴房主「复制邀请链接」得到的
-    http://<房主IP>:<端口>/?room=<房间号>（或直接用浏览器打开），自动连到房主服务器。
-  - 房主点「开始对战」：5V5 / 大乱斗人数不足由 AI 补齐（5V5 至 10 人，大乱斗至 6 人）；
-    1V1 仅允许 2 名真人（不补 AI），两人到齐后由房主开始。
-  跨网络 / 不同网段时房间号广播无法发现房主：需房主地址可达（端口映射 / 公网服务器），
-  并使用邀请链接加入。
-  好友与账号保存在各自 RIFT 服务器；每个账号都有唯一的 8 位数字 UID，在「账号」或
-  「好友」面板查看/复制。好友面板输入对方 UID 即可添加：本机找不到时会在同一局域网
-  自动查找其他 RIFT 服务器并转发申请（双方需 1.9.0+、同一 Wi-Fi，允许 UDP 42858 与
-  对方服务器端口）。跨服好友会显示在线状态，但 1V1 约战需双方进入同一台服务器。
-  顶部「在线 X 人」显示的是当前服务器的连接人数。
-  锥形视野：战斗中只渲染视线锥内（水平 ±45°、垂直 ±32°）的场景与玩家，锥外不渲染；
-  不叠加视角阴影/暗角遮罩，画面边缘保持正常亮度；位置、动画、命中判定与网络数据照常
-  保留，HUD 与枪模不受影响。
-  LR-8 狙击步枪：6 倍镜，身体命中 100 点伤害（远距离不衰减）；满 75 护盾时
-  不会一枪击杀（护盾吸收 75、生命扣 25），无盾时一枪击杀满血目标。AI 仍按
-  0.64× 伤害倍率。每发子弹后必须拉栓 1.2 秒，期间不能开下一枪（切枪也不重置）；
-  HUD 会显示“拉栓中”进度，枪栓有上抬、后拉、复位的动画与机械音效。
-  改枪：大厅顶部“改枪”可为 VK-7 / C-9 / LR-8 / KV-12 分别选择枪口、瞄具、
-  握把、弹匣；不同配件改变后坐力、散布、开镜速度/视野、弹匣与换弹等属性，
-  不改变 LR-8 的 100 基础伤害。改枪只在局外进行，游客存本机，登录后存账号。
-  摆头：按住 Q / E 向左 / 右探头，镜头、命中盒和射击起点同步偏移；下蹲滑铲时收正。
-  随机地图：每局开始时服务器从六张地图中随机抽取——裂境竞技场、十字火线、
-  四象堡垒、熔炉工厂、镜廊迷城、穹顶花园；换局会重新抽图且不连续重复。六张图
-  的碰撞、出生点、AI 寻路、客户端预测、渲染与伤害判定使用同一份地图数据，
-  所有玩家同步同一张图，HUD 左上角显示当前地图名。改枪、摆头与随机地图自 1.14.0 起。
-  手机版（完整端游 + 触屏，自 1.16.0 起）：安装 RIFT-Mobile-$Version.apk（Android 7.0+，横屏）。
-  APK 内置完整 RIFT 服务端与网页客户端（Node.js 18 运行时），打开即自动在本机开服
-  并进入大厅，可单人、建房、联机，使用与电脑版相同的房间、地图、武器、账号和好友逻辑。
-  手机作为房主：同一 Wi-Fi 的电脑或其他手机填写手机大厅显示的邀请地址、邀请链接或
-  5 位房间号加入。手机加入电脑/另一台手机：点「手动连接其他服务器」，填写对方地址
-  （如 192.168.1.3:3000）或粘贴邀请链接，也可只填 5 位房间号在同一 Wi-Fi 自动查找。
-  手机自开服需保持应用在前台；退出应用或系统回收进程后会停止作为房主。
-  触屏：左侧浮动摇杆移动（推到底自动冲刺）、右侧滑动瞄准，右下角按钮开火/开镜/
-  跳跃/蹲滑/换弹/切枪/左右摆头，左上角菜单；进入战场不需要鼠标锁定。
-  常见问题：所有设备需在同一 Wi-Fi；电脑防火墙允许 node.exe 访问专用网络（TCP 游戏
-  端口与 UDP 42858）；路由器不要开启 AP 隔离。腾讯应用宝电脑版等不提供 WebGL 的
-  安卓容器无法渲染 3D 战场，请在实体 Android 手机上运行 APK，电脑上直接使用 Windows 版。
+玩法与客户端：
+  5V5 团队竞技（30 击杀 / 6 分钟 / 补至 10 人）、大乱斗（20 击杀 / 5 分钟 / 补至 6 人）、
+  1V1 单挑（10 击杀 / 4 分钟 / 2 名真人、不补 AI）；六张随机地图；VK-7 / C-9 / LR-8 / KV-12
+  与改枪；Q/E 摆头；锥形视野；服务器 40 Hz 模拟、20 Hz 快照。
+  房间：大厅创建房间得到 5 位房间号和邀请链接，所有玩家在同一个服务器输入房间号或打开邀请链接
+  加入，房主点“开始对战”。
+  好友：注册/登录后按 8 位 UID 或用户名/呼号添加；因为所有客户端都在同一服务器，在线状态、
+  好友申请与 1V1 约战对电脑和手机玩家同时生效。
+  跨公网联机需要服务器公网可达（端口映射、公网 VPS 或内网穿透）；同一 Wi-Fi 用局域网地址即可。
 
-参数（命令行运行）：
-  RIFT.exe                     默认：局域网开启（等同于 --lan），打开游戏窗口
-  RIFT.exe --local             仅限本机游玩（--no-lan 同义）
-  RIFT.exe --port 3000         指定首选端口（被占用时自动尝试后续端口）
-  RIFT.exe --data-dir D:\RIFT\data   指定账号数据目录
-  RIFT.exe --no-open           只启动服务并显示地址信息，不打开游戏画面
-  RIFT.exe --windowed          游戏窗口不最大化（默认最大化）
-  RIFT.exe --browser           备用：改用默认浏览器标签页打开游戏
+手机版（RIFT-Mobile-$Version.apk，Android 7.0+，横屏，触屏操作）：
+  默认连接唯一服务器并进入与电脑相同的大厅；账号、好友、房间和对局全部与电脑玩家共享。
+  触屏：左侧摇杆（推到底自动冲刺）、右侧滑动瞄准、开火/开镜/跳跃/蹲滑/换弹/切枪/左右摆头/菜单。
+  手机不再启动本机 Node 服务；连接失败请在手机原生连接页修改唯一服务器地址。
+  腾讯应用宝电脑版等不提供 WebGL 的安卓容器无法运行 3D 战场，请在实体 Android 手机上运行 APK。
 
-默认数据位置（不在本文件夹内，移动/更新文件夹不会丢失）：
-  %LOCALAPPDATA%\RIFT\data\accounts.json
-日志：
-  %LOCALAPPDATA%\RIFT\logs\server.log
-WebView2 配置目录：
-  %LOCALAPPDATA%\RIFT\webview2-profile
+参数：
+  RIFT.exe                     客户端：连接 server-url.txt 里的唯一服务器
+  RIFT.exe --server-url URL    客户端：连接指定服务器地址
+  RIFT.exe --server            服务器电脑：启动唯一服务器并打开本机客户端
+  RIFT.exe --server --no-open   服务器电脑：只启动服务器并显示地址窗口（start-server.cmd 使用）
+  RIFT.exe --no-open           兼容旧参数：同 --server --no-open
+  RIFT.exe --port 3000         服务器模式：首选端口（占用时自动尝试后续端口）
+  RIFT.exe --data-dir DIR      服务器模式：账号数据目录
+  RIFT.exe --local             服务器模式：仅监听 127.0.0.1（只在本机调试）
+  RIFT.exe --windowed          客户端窗口不最大化（默认最大化）
+  RIFT.exe --browser           客户端：改用默认浏览器标签页打开
 
-局域网：默认监听 0.0.0.0；首次启动若 Windows 防火墙询问，请允许 Node.js
-访问网络；把 http://<本机IP>:<端口>/ 发给同一局域网的朋友即可。
-
-安装/更新：运行发行包里的 RIFT-Setup-$Version.exe，可安装到当前用户目录并
-创建“RIFT 启动器”桌面快捷方式；以后运行新版 Setup 会覆盖升级并保留账号数据。
-此便携文件夹也可直接解压 RIFT-$Version-portable.zip 得到。
-
-游戏画面由 Microsoft Edge WebView2 Runtime 内嵌渲染（Windows 10/11 通常自带）；
-若系统没有该运行库，RIFT.exe 会提示并回退到 Edge/Chrome 应用窗口。
+服务器电脑数据/日志：%LOCALAPPDATA%\RIFT\data\accounts.json、%LOCALAPPDATA%\RIFT\logs\server.log。
+安装/升级：运行 RIFT-Setup-$Version.exe，会覆盖程序并保留服务器账号数据。
+游戏画面由 Microsoft Edge WebView2 Runtime 内嵌渲染；缺少时会提示并回退到 Edge/Chrome 应用窗口。
 "@
   [IO.File]::WriteAllText((Join-Path $stage 'README.txt'), $portableReadme, $utf8Bom)
 
   # ---- Launcher RIFT.exe ----
   $launcherCode = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'RiftAppLauncher.cs'), [Text.Encoding]::UTF8)
-  $launcherCode = $launcherCode.Replace('__VERSION__', $Version).Replace('__BUILD_ID__', $buildId)
+  $launcherCode = $launcherCode.Replace('__VERSION__', $Version).Replace('__BUILD_ID__', $buildId).Replace('__SERVER_URL__', $ServerUrl)
   $launcherCs = Join-Path $tmp 'RiftAppLauncher.cs'
   [IO.File]::WriteAllText($launcherCs, $launcherCode, $utf8Bom)
   $launcherRsp = Join-Path $tmp 'launcher.rsp'
@@ -272,116 +252,74 @@ WebView2 配置目录：
   Invoke-Csc -RspFile $instRsp -What 'installer'
 
   # ---- Overall readme ----
-  $readme = @"
+    $readme = @"
 RIFT / 裂境 — 安装包与启动器 v$Version (build $buildId)
 ========================================================
 
+当前版本是“唯一服务器 + 多客户端”架构：一台 Windows 电脑运行唯一服务器，所有 Windows 和
+Android 客户端都连接它。账号、好友、在线状态、房间号与对局全部保存在这台服务器上，客户端不再各自开服。
+
 交付内容：
-  $PortableName\                      完整便携文件夹（内含下面的 RIFT.exe 和全部依赖）
+  $PortableName\                      完整便携文件夹（RIFT.exe 客户端 + 服务器程序 + 游戏资源）
   RIFT-$Version-portable.zip          同一便携文件夹的压缩包
   RIFT-Setup-$Version.exe             安装 / 升级程序
-  RIFT.exe                            在便携文件夹或安装目录内：RIFT 启动器
-                                      （双击启动内置服务器 + 原生游戏窗口）
-RIFT-Mobile-$Version.apk            Android 手机完整版（内置服务端+客户端，自开服/联机/触屏）
+  RIFT-Mobile-$Version.apk            Android 触屏客户端（默认连接唯一服务器）
 
-一、直接使用便携文件夹
-  进入 $PortableName\，双击 RIFT.exe。无需安装 Node.js，无需联网安装依赖。
-  整个文件夹（RIFT.exe + app\ + runtime\ + webview2\）必须放在一起。
+一、在服务器电脑上启动唯一服务器
+  双击 start-server.cmd（等同 RIFT.exe --server --no-open），保持服务器运行。默认监听 0.0.0.0:3000；
+  首次启动若 Windows 防火墙询问，请允许 node.exe 访问专用网络。服务器账号数据默认保存在
+  %LOCALAPPDATA%\RIFT\data\accounts.json，日志在 %LOCALAPPDATA%\RIFT\logs\server.log。
+  可用 --port 指定首选端口，--data-dir 指定账号目录。
 
-房间号联机（5V5 团队竞技 / 大乱斗 / 1V1 单挑）：
-  大厅点「团队竞技」「大乱斗」或「单挑」→「创建房间」→ 得到 5 位房间号与邀请链接。
-  - 同一 Wi-Fi 下直接输入 5 位房间号：程序会自动在局域网找到房主的房间并进入
-    （需要 UDP 42858 可通行；首次运行请在 Windows 防火墙中允许 node.exe）。
-  - 朋友打开同一个游戏地址：同样直接输入 5 位房间号即可。
-  - 也可以粘贴房主「复制邀请链接」得到的
-    http://<房主IP>:<端口>/?room=<房间号>（或直接用浏览器打开），自动连到房主服务器。
-  - 房主点「开始对战」：5V5 / 大乱斗人数不足由 AI 补齐（5V5 至 10 人，大乱斗至 6 人）；
-    1V1 仅允许 2 名真人（不补 AI），两人到齐后由房主开始。
-  跨网络 / 不同网段时房间号广播无法发现房主：需房主地址可达（端口映射 / 公网服务器），
-  并使用邀请链接加入。
-  好友与账号保存在各自 RIFT 服务器；每个账号都有唯一的 8 位数字 UID，在「账号」或
-  「好友」面板查看/复制。好友面板输入对方 UID 即可添加：本机找不到时会在同一局域网
-  自动查找其他 RIFT 服务器并转发申请（双方需 1.9.0+、同一 Wi-Fi，允许 UDP 42858 与
-  对方服务器端口）。跨服好友会显示在线状态，但 1V1 约战需双方进入同一台服务器。
-  顶部「在线 X 人」显示的是当前服务器的连接人数。
-  锥形视野：战斗中只渲染视线锥内（水平 ±45°、垂直 ±32°）的场景与玩家，锥外不渲染；
-  不叠加视角阴影/暗角遮罩，画面边缘保持正常亮度；位置、动画、命中判定与网络数据照常
-  保留，HUD 与枪模不受影响。
-  LR-8 狙击步枪：6 倍镜，身体命中 100 点伤害（远距离不衰减）；满 75 护盾时
-  不会一枪击杀（护盾吸收 75、生命扣 25），无盾时一枪击杀满血目标。AI 仍按
-  0.64× 伤害倍率。每发子弹后必须拉栓 1.2 秒，期间不能开下一枪（切枪也不重置）；
-  HUD 显示“拉栓中”进度，枪栓有上抬、后拉、复位动画和机械音效。
-  改枪：大厅顶部“改枪”可为四把武器分别安装枪口、瞄具、握把、弹匣；配件会
-  改变后坐力、散布、开镜、弹匣与换弹等属性，不改变 LR-8 基础伤害；局外修改，
-  游客存本机，登录后存账号。
-  摆头：按住 Q / E 向左 / 右探头，镜头、命中盒和射击起点同步偏移。
-  随机地图：每局开始时服务器从六张地图随机抽取（裂境竞技场、十字火线、
-  四象堡垒、熔炉工厂、镜廊迷城、穹顶花园），换局重新抽图且不连续重复。
-  所有玩家的地图、碰撞、出生点、AI 寻路和客户端预测保持一致，HUD 左上角显示
-  当前地图名。改枪、摆头与随机地图自 1.14.0 起。
-  手机版（完整端游 + 触屏，自 1.16.0 起）：安装 RIFT-Mobile-$Version.apk（Android 7.0+，横屏）。
-  打开应用会自动启动内置的完整 RIFT 服务端并进入本机大厅；手机本身即可开服、建房和联机，
-  玩法、地图、武器、账号和好友逻辑与电脑版相同。手机做房主时，同一 Wi-Fi 的电脑或其他手机
-  填写手机大厅的邀请地址/邀请链接/5 位房间号即可加入。手机要加入电脑或另一台手机时，
-  点「手动连接其他服务器」，填写对方地址（如 192.168.1.3:3000）或房间号。
-  触屏：左侧摇杆移动（推到底自动冲刺）、右侧滑动瞄准，右下按钮开火/开镜/跳跃/蹲滑/
-  换弹/切枪/左右摆头，左上角菜单；进入战场无需鼠标锁定。
-  手机自开服需保持应用在前台；连接失败请检查同一 Wi-Fi、对方 RIFT 是否运行、
-  Windows 防火墙是否允许 node.exe（游戏端口与 UDP 42858），且路由器未开启 AP 隔离。
-  应用宝电脑版等不提供 WebGL 的安卓容器无法渲染 3D 战场：请在实体手机上运行 APK。
+二、客户端连接
+  Windows：普通双击 RIFT.exe 即为客户端，读取同目录 server-url.txt 的服务器地址（默认
+  http://192.168.1.3:3000），不启动本地服务器。服务器 IP 变化时编辑该文件即可；也可用
+    RIFT.exe --server-url http://服务器IP:3000
+  临时指定。
+  Android：安装 RIFT-Mobile-$Version.apk；默认地址由打包参数 -ServerUrl 写入，打开即连接唯一服务器；
+  连接失败时在原生连接页修改地址重试。手机端不再在手机本地开服。
+  所有客户端连接同一个服务器后，电脑与手机进入同一大厅、同一房间、同一对局，好友列表、在线状态和
+  1V1 约战全部共享，不再需要跨服务器 UDP 好友转发。
 
-二、用安装包安装
-  双击 RIFT-Setup-$Version.exe → 选择目录 → 安装。默认安装到：
-    %LOCALAPPDATA%\Programs\RIFT
-  安装后会创建：
-    - 桌面快捷方式「RIFT 启动器」
-    - 开始菜单\RIFT 裂境\RIFT 启动器、卸载 RIFT
-    - 控制面板/设置“应用”里的卸载项（当前用户，无需管理员）
-  交互安装时默认勾选“安装完成后启动 RIFT”；取消勾选可只安装。
+三、玩法
+  5V5 团队竞技（30 击杀 / 6 分钟 / 补至 10 人）、大乱斗（20 击杀 / 5 分钟 / 补至 6 人）、
+  1V1 单挑（10 击杀 / 4 分钟 / 2 名真人、不补 AI）；六张随机地图；VK-7 / C-9 / LR-8 / KV-12
+  与改枪配件；Q/E 摆头；锥形视野。
+  大厅创建房间得到 5 位房间号和邀请链接；同一服务器的电脑/手机输入房间号或打开邀请链接加入，
+  房主点“开始对战”。5V5/大乱斗不足由 AI 补齐，1V1 仅 2 名真人且不补 AI。
+  好友：注册/登录后每个账号有 8 位 UID，按 UID 或用户名/呼号添加；同一服务器内在线的电脑/手机
+  好友可发起 1V1 约战，接受后进入两人私密房间。
+  手机触屏：左侧摇杆（推到底自动冲刺）、右侧滑动瞄准、开火/开镜/跳跃/蹲滑/换弹/切枪/左右摆头/菜单。
 
-三、更新（升级）
-  直接运行新版本的 RIFT-Setup-<新版本>.exe。安装器检测到旧版本后会覆盖升级
-  程序文件（RIFT.exe、runtime、app、webview2 等），并保留：
-    %LOCALAPPDATA%\RIFT\data\accounts.json     账号、好友、手机号绑定
-    %LOCALAPPDATA%\RIFT\webview2-profile\      游戏登录状态
-  升级不需要先卸载旧版；安装器会更新快捷方式、版本号与卸载登记信息。
-  若 RIFT 正在运行，交互安装时会提示先关闭游戏窗口；静默升级会自动关闭。
-
-四、静默安装 / 更新（适合脚本或以后自动更新）
-  RIFT-Setup-$Version.exe /S
-  RIFT-Setup-$Version.exe /S /D=D:\RIFT
-  RIFT-Setup-$Version.exe /S /D=D:\RIFT /LAUNCH
-  /S 无界面安装；/D 指定安装目录（默认沿用已安装目录或
-  %LOCALAPPDATA%\Programs\RIFT）；/LAUNCH 安装后启动游戏。
-  退出码 0 成功、1 失败；日志见 %LOCALAPPDATA%\RIFT\logs\setup.log。
+四、安装与升级
+  双击 RIFT-Setup-$Version.exe，默认安装到 %LOCALAPPDATA%\Programs\RIFT，并创建桌面/开始菜单的
+  “RIFT 启动器”和卸载项。运行新版安装包会覆盖程序并保留服务器账号数据；升级前请先关闭正在运行的
+  RIFT。静默安装/升级：
+    RIFT-Setup-$Version.exe /S [/D=安装目录] [/LAUNCH] [/NODESKTOP]
+  便携版直接解压 RIFT-$Version-portable.zip 即可；整个文件夹必须放在一起。
 
 五、卸载
-  设置 → 应用 → RIFT / 裂境 → 卸载，或运行安装目录里的 RIFT-Uninstall.exe。
-  默认保留账号数据；勾选“同时删除账号、好友、手机号数据与登录状态”或运行
-  RIFT-Uninstall.exe /S /PURGE 可一并清除。静默卸载（保留数据）：
-  RIFT-Uninstall.exe /S
+  设置 → 应用 → RIFT / 裂境 → 卸载，或运行 RIFT-Uninstall.exe。默认保留账号数据；/S /PURGE 可清除
+  当前电脑上的数据。
 
-六、运行行为与参数
-  RIFT.exe 默认允许局域网加入（等同 --lan，监听 0.0.0.0）；首次启动若
-  Windows 防火墙询问，请允许 Node.js 访问网络。把
-  http://<本机IP>:<端口>/ 发给同一局域网的朋友即可一起玩。
-  --local（或 --no-lan）  仅限本机，监听 127.0.0.1
-  --port 3000             指定首选端口（默认从 3000 起自动找空闲端口）
-  --data-dir <目录>       指定账号数据目录
-  --no-open               只启动服务器并显示地址信息，不打开游戏画面
-  --windowed              游戏窗口不最大化（默认最大化）
-  --browser               备用：用默认浏览器标签页打开
-
-  数据：%LOCALAPPDATA%\RIFT\data\accounts.json（不在安装目录 / 便携文件夹内）
-  日志：%LOCALAPPDATA%\RIFT\logs\server.log
+六、命令行参数
+  RIFT.exe                     客户端：连接 server-url.txt 中的唯一服务器
+  RIFT.exe --server-url URL    客户端：临时指定服务器地址
+  RIFT.exe --server            服务器电脑：启动唯一服务器并打开本机客户端
+  RIFT.exe --server --no-open  服务器电脑：只启动服务器并显示地址窗口（start-server.cmd 使用）
+  RIFT.exe --no-open           兼容旧参数：同 --server --no-open
+  RIFT.exe --port 3000         服务器模式：首选端口（占用时自动尝试后续端口）
+  RIFT.exe --data-dir DIR      服务器模式：账号数据目录
+  RIFT.exe --local             服务器模式：仅监听 127.0.0.1
+  RIFT.exe --windowed          客户端窗口不最大化（默认最大化）
+  RIFT.exe --browser           客户端：用默认浏览器标签页打开
 
 七、说明
-  - 游戏窗口是 RIFT.exe 自己的原生窗口，内嵌 Microsoft Edge WebView2 控件
-    （Windows 10/11 通常自带）渲染；不会另开 Chrome/Edge 窗口。任务管理器
-    里的 msedgewebview2.exe 是内嵌运行库子进程，不是浏览器窗口。
-  - 若系统缺少 WebView2 Runtime，RIFT.exe 会提示并回退到 Edge/Chrome 应用窗口。
-  - 本 EXE 未做数字签名，首次运行 SmartScreen 可能提示：更多信息 → 仍要运行。
-  - 这是本机 / 局域网版本；公开到互联网仍需公网服务器、域名/隧道和 HTTPS。
+  - 游戏窗口是 RIFT.exe 自己的原生窗口，内嵌 Microsoft Edge WebView2，默认最大化、无地址栏。
+  - 服务器电脑与客户端电脑需要网络互通；同一 Wi-Fi 用服务器局域网 IP，公网联机需要端口映射/公网 VPS/
+    内网穿透。建议服务器电脑常开并设置固定局域网 IP。
+  - 腾讯应用宝电脑版等不提供 WebGL 的安卓容器无法运行 3D 战场；APK 请在实体 Android 手机上运行。
+  - EXE/APK 为本地签名，不是应用商店签名。
 "@
   [IO.File]::WriteAllText((Join-Path $outDir 'RIFT-readme.txt'), $readme, $utf8Bom)
 

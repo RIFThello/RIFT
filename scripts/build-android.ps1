@@ -4,12 +4,16 @@
   [string]$NodeRuntimeDir = '',
   [string]$NdkHome = '',
   [string[]]$Abis = @('arm64-v8a', 'armeabi-v7a', 'x86_64'),
+  [string]$ServerUrl = 'http://192.168.1.3:3000',
   [string]$OutputDir = 'dist',
   [switch]$Debuggable
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+if (-not $ServerUrl) { $ServerUrl = 'http://192.168.1.3:3000' }
+$ServerUrl = $ServerUrl.Trim().TrimEnd('/')
+if ($ServerUrl -notmatch '^https?://') { $ServerUrl = 'http://' + $ServerUrl }
 
 if (-not $JdkHome) {
   $candidates = @(
@@ -156,6 +160,7 @@ try {
   [IO.File]::WriteAllLines((Join-Path $assetsDir 'nodejs-project-files.txt'), [string[]]$assetFiles, $utf8NoBom)
   $embeddedBytes = (Get-ChildItem -LiteralPath $nodeProject -Recurse -File -Force | Measure-Object Length -Sum).Sum
   Write-Output ("  embedded client/server: {0} files, {1:N2} MB" -f $assetFiles.Count, ($embeddedBytes / 1MB))
+  [IO.File]::WriteAllText((Join-Path $assetsDir 'rift-server-url.txt'), $ServerUrl + "`r`n", $utf8NoBom)
 
   Write-Output 'Compiling native JNI bridge and collecting libnode runtimes...'
   $jniSource = Join-Path $root 'android\jni\rift_node_jni.cpp'
@@ -214,6 +219,7 @@ try {
     # opening forward-slash paths) cannot find. Zip entry names below are
     # deliberately built with forward slashes.
     [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $assetsDir 'nodejs-project-files.txt'), 'assets/nodejs-project-files.txt', [System.IO.Compression.CompressionLevel]::Optimal)
+    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $assetsDir 'rift-server-url.txt'), 'assets/rift-server-url.txt', [System.IO.Compression.CompressionLevel]::Optimal)
     foreach ($file in @(Get-ChildItem -LiteralPath $nodeProject -Recurse -File -Force)) {
       $relative = $file.FullName.Substring($nodeProjectActual.Length + 1).Replace('\', '/')
       [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, "assets/nodejs-project/$relative", [System.IO.Compression.CompressionLevel]::Optimal)

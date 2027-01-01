@@ -1,6 +1,6 @@
 {
   "name": "rift-arena",
-  "version": "1.16.1",
+  "version": "1.17.0",
   "private": true,
   "description": "RIFT / 裂境 — 极简 3D 在线枪战（Three.js + WebSocket 权威服务器，六张随机地图、改枪、摆头、栓动狙击、Android 手机版端手互通、房间号联机、好友与账号系统）",
   "type": "module",

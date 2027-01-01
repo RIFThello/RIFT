@@ -34,6 +34,10 @@ namespace RiftLauncher
     {
         internal const string AppVersion = "__VERSION__";
         internal const string BuildId = "__BUILD_ID__";
+        // Ordinary launches are clients of the one central RIFT server. The
+        // address can be overridden by server-url.txt next to RIFT.exe or by
+        // --server-url; placeholder is replaced by build-bundle.ps1.
+        internal const string DefaultServerUrl = "__SERVER_URL__";
         // Folder that contains RIFT.exe, app\, runtime\ and webview2\.
         internal static readonly string AppDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
         // Per-user data root (%LOCALAPPDATA%\RIFT): accounts, logs, WebView2 profile.
@@ -55,7 +59,8 @@ namespace RiftLauncher
         [STAThread]
         private static int Main(string[] args)
         {
-            string dataDir = GetOption(args, "--data-dir");
+            string dataDirArg = GetOption(args, "--data-dir");
+            string dataDir = dataDirArg;
             if (dataDir == null) dataDir = Path.Combine(DataRoot, "data");
             dataDir = Path.GetFullPath(dataDir);
             int preferredPort = 3000;
@@ -68,11 +73,22 @@ namespace RiftLauncher
             bool lan = !(HasFlag(args, "--local") || HasFlag(args, "--no-lan"));
             bool useBrowser = HasFlag(args, "--browser");
             bool windowed = HasFlag(args, "--windowed");
+            // The Windows PC that hosts the one central RIFT server uses
+            // --server (optionally with --no-open). Every other launch is a
+            // client of that server and never starts a second local server.
+            bool serverMode = HasFlag(args, "--server")
+                || HasFlag(args, "--server-only")
+                || noOpen
+                || HasFlag(args, "--local")
+                || HasFlag(args, "--no-lan")
+                || portArg != null
+                || dataDirArg != null;
 
             if (HasFlag(args, "--smoke")) return RunSmoke(dataDir, preferredPort, lan);
+            if (HasFlag(args, "--client-smoke")) return RunClientSmoke(args);
 
             bool createdNew;
-            using (Mutex mutex = new Mutex(true, InstanceMutexName(), out createdNew))
+            using (Mutex mutex = new Mutex(true, InstanceMutexName(serverMode), out createdNew))
             {
                 if (!createdNew)
                 {
@@ -90,9 +106,23 @@ namespace RiftLauncher
 
                     Application.EnableVisualStyles();
                     Application.SetCompatibleTextRenderingDefault(false);
-                    // --no-open keeps a small server-info window; --browser opens
-                    // the old external app window. The default is the embedded
-                    // native game window (no browser window at all).
+                    if (!serverMode)
+                    {
+                        string serverUrl = ResolveServerUrl(args);
+                        if (serverUrl == null)
+                            throw new Exception("唯一服务器地址无效。\n请检查 RIFT.exe 同目录的 server-url.txt，格式如 http://192.168.1.3:3000。");
+                        if (useBrowser)
+                        {
+                            Program.OpenGameWindow(serverUrl, true, windowed);
+                            host.Dispose();
+                            return 0;
+                        }
+                        Application.Run(new GameForm(host, preferredPort, lan, windowed, dataDir, serverUrl));
+                        host.Dispose();
+                        return 0;
+                    }
+                    // Server machine: --no-open keeps a small server-info window;
+                    // --browser opens the old external app window.
                     if (noOpen || useBrowser)
                         Application.Run(new MainForm(host, dataDir, preferredPort, noOpen, lan, useBrowser, windowed));
                     else
@@ -114,12 +144,14 @@ namespace RiftLauncher
         /// copy can coexist, but double-clicking the same RIFT.exe twice just
         /// brings the existing window to the front).
         /// </summary>
-        private static string InstanceMutexName()
+        private static string InstanceMutexName(bool serverMode)
         {
             using (SHA256 sha = SHA256.Create())
             {
                 byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(AppDir.ToLowerInvariant()));
-                StringBuilder sb = new StringBuilder("Local\\RIFTLauncher-");
+                // A server process and a client window may coexist on the
+                // server PC, and even from the same portable folder.
+                StringBuilder sb = new StringBuilder(serverMode ? "Local\\RIFTLauncher-server-" : "Local\\RIFTLauncher-");
                 for (int i = 0; i < 8; i++) sb.Append(hash[i].ToString("x2"));
                 return sb.ToString();
             }
@@ -164,6 +196,68 @@ namespace RiftLauncher
         {
             for (int i = 0; i < args.Length; i++) if (args[i] == name) return true;
             return false;
+        }
+
+        /// <summary>
+        /// Client mode target: --server-url beats server-url.txt next to RIFT.exe,
+        /// which beats the URL baked into this build. Keeping the address in a
+        /// text file lets every client switch the single server without a rebuild.
+        /// </summary>
+        private static string ResolveServerUrl(string[] args)
+        {
+            string raw = GetOption(args, "--server-url");
+            if (string.IsNullOrEmpty(raw))
+            {
+                try
+                {
+                    string file = Path.Combine(AppDir, "server-url.txt");
+                    if (File.Exists(file))
+                    {
+                        foreach (string line in File.ReadAllLines(file))
+                        {
+                            string value = line.Trim();
+                            if (value.Length == 0 || value.StartsWith("#")) continue;
+                            raw = value;
+                            break;
+                        }
+                    }
+                }
+                catch { }
+            }
+            if (string.IsNullOrEmpty(raw)) raw = DefaultServerUrl;
+            raw = raw.Trim().Trim('"');
+            if (raw.Length == 0) return null;
+            if (!raw.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                && !raw.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                raw = "http://" + raw;
+            try
+            {
+                Uri uri = new Uri(raw);
+                if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return null;
+                if (string.IsNullOrEmpty(uri.Host)) return null;
+                return uri.GetLeftPart(UriPartial.Authority);
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Checks that client mode resolves the single server and can reach /healthz.</summary>
+        private static int RunClientSmoke(string[] args)
+        {
+            try
+            {
+                string url = ResolveServerUrl(args);
+                if (url == null) return 2;
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url + "/healthz");
+                request.Timeout = 6000;
+                request.ReadWriteTimeout = 6000;
+                request.Method = "GET";
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                {
+                    int code = (int)response.StatusCode;
+                    return code >= 200 && code < 300 ? 0 : 3;
+                }
+            }
+            catch { return 1; }
         }
 
         /// <summary>
@@ -517,6 +611,7 @@ namespace RiftLauncher
         private readonly bool lan;
         private readonly bool windowed;
         private readonly string dataDir;
+        private readonly string clientUrl;
         private Panel splash;
         private Label splashTitle;
         private Label splashStatus;
@@ -527,13 +622,14 @@ namespace RiftLauncher
         private FormWindowState savedState = FormWindowState.Normal;
         private bool fullScreen;
 
-        public GameForm(ServerHost host, int preferredPort, bool lan, bool windowed, string dataDir)
+        public GameForm(ServerHost host, int preferredPort, bool lan, bool windowed, string dataDir, string clientUrl = null)
         {
             this.host = host;
             this.preferredPort = preferredPort;
             this.lan = lan;
             this.windowed = windowed;
             this.dataDir = dataDir;
+            this.clientUrl = clientUrl;
 
             Text = "RIFT / 裂境";
             try { this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -586,7 +682,7 @@ namespace RiftLauncher
             layout.Controls.Add(splashTitle, 0, 1);
 
             splashStatus = new Label();
-            splashStatus.Text = "正在启动游戏服务器…";
+            splashStatus.Text = string.IsNullOrEmpty(clientUrl) ? "正在启动游戏服务器…" : "正在连接唯一服务器…";
             splashStatus.ForeColor = Color.FromArgb(170, 178, 190);
             splashStatus.Font = new Font("Microsoft YaHei UI", 13F, FontStyle.Regular, GraphicsUnit.Point);
             splashStatus.AutoSize = true;
@@ -604,7 +700,9 @@ namespace RiftLauncher
             layout.Controls.Add(splashLan, 0, 3);
 
             splashNote = new Label();
-            splashNote.Text = "RIFT " + Program.AppVersion + " · 内嵌游戏窗口 · 关闭窗口即停止服务器";
+            splashNote.Text = string.IsNullOrEmpty(clientUrl)
+                ? "RIFT " + Program.AppVersion + " · 内嵌游戏窗口 · 关闭窗口即停止服务器"
+                : "RIFT " + Program.AppVersion + " · 客户端模式 · 关闭窗口仅退出本机客户端";
             splashNote.ForeColor = Color.FromArgb(110, 118, 130);
             splashNote.Font = new Font("Microsoft YaHei UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
             splashNote.AutoSize = true;
@@ -638,36 +736,48 @@ namespace RiftLauncher
         {
             try
             {
-                // Start the embedded Node server and wait for /healthz off the UI thread.
-                await Task.Run(delegate
+                string targetUrl;
+                if (!string.IsNullOrEmpty(clientUrl))
                 {
-                    host.Start(preferredPort, lan);
-                    if (!host.WaitForHealth(25000))
-                        throw new Exception("游戏服务启动超时。\n\n" + host.TailText());
-                });
-
-                string page = host.HttpGet("/");
-                if (page == null || page.IndexOf("btn-mode-team", StringComparison.Ordinal) < 0)
-                    throw new Exception("游戏页面没有正确返回。\n\n" + host.TailText());
-
-                string lanText;
-                if (lan)
-                {
-                    string ip = Program.FindLanIp();
-                    lanText = ip != null
-                        ? "局域网地址   http://" + ip + ":" + host.Port + "/"
-                        : "未能获取局域网 IP，请用 ipconfig 查看";
+                    targetUrl = clientUrl;
+                    splashStatus.Text = "正在连接唯一服务器…";
+                    splashLan.Text = "唯一服务器   " + clientUrl;
+                    splashNote.Text = "RIFT " + Program.AppVersion + " · 客户端模式 · 关闭窗口仅退出本机客户端";
                 }
                 else
                 {
-                    lanText = "仅本机模式（--local）";
+                    // Server machine: start the embedded Node server and wait for /healthz off the UI thread.
+                    await Task.Run(delegate
+                    {
+                        host.Start(preferredPort, lan);
+                        if (!host.WaitForHealth(25000))
+                            throw new Exception("游戏服务启动超时。\n\n" + host.TailText());
+                    });
+
+                    string page = host.HttpGet("/");
+                    if (page == null || page.IndexOf("btn-mode-team", StringComparison.Ordinal) < 0)
+                        throw new Exception("游戏页面没有正确返回。\n\n" + host.TailText());
+
+                    string lanText;
+                    if (lan)
+                    {
+                        string ip = Program.FindLanIp();
+                        lanText = ip != null
+                            ? "局域网地址   http://" + ip + ":" + host.Port + "/"
+                            : "未能获取局域网 IP，请用 ipconfig 查看";
+                    }
+                    else
+                    {
+                        lanText = "仅本机模式（--local）";
+                    }
+                    splashLan.Text = lanText;
+                    splashStatus.Text = "正在加载游戏画面…";
+                    targetUrl = host.Url;
                 }
-                splashLan.Text = lanText;
-                splashStatus.Text = "正在加载游戏画面…";
 
                 try
                 {
-                    await InitWebViewAsync();
+                    await InitWebViewAsync(targetUrl);
                 }
                 catch (Exception webEx)
                 {
@@ -687,10 +797,12 @@ namespace RiftLauncher
                         "内嵌游戏窗口初始化失败：\n" + webEx.Message
                         + "\n\n将改用 Edge/Chrome 应用窗口打开游戏。\n请确认已安装 Microsoft Edge WebView2 Runtime（Windows 10/11 通常自带）。",
                         "RIFT / 裂境", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    Program.OpenGameWindow(host.Url, false, windowed);
+                    Program.OpenGameWindow(targetUrl, false, windowed);
                     WindowState = FormWindowState.Minimized;
-                    Text = "RIFT / 裂境 · 服务器运行中";
-                    splashStatus.Text = "游戏已在外部应用窗口打开。关闭此窗口将停止服务。";
+                    Text = string.IsNullOrEmpty(clientUrl) ? "RIFT / 裂境 · 服务器运行中" : "RIFT / 裂境 · 客户端";
+                    splashStatus.Text = string.IsNullOrEmpty(clientUrl)
+                        ? "游戏已在外部应用窗口打开。关闭此窗口将停止服务。"
+                        : "游戏已在外部应用窗口打开。关闭此窗口仅退出本机客户端。";
                 }
             }
             catch (Exception ex)
@@ -701,7 +813,7 @@ namespace RiftLauncher
             }
         }
 
-        private async Task InitWebViewAsync()
+        private async Task InitWebViewAsync(string url)
         {
             string profileDir = Path.Combine(Program.DataRoot, "webview2-profile");
             Directory.CreateDirectory(profileDir);
@@ -775,7 +887,7 @@ namespace RiftLauncher
                 }
             };
 
-            core.Navigate(host.LocalUrl);
+            core.Navigate(url);
         }
     }
 
